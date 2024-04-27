@@ -1,0 +1,53 @@
+(**This module offers a union-find data structure based on disjoint set
+   forests, with path compression and linking by rank. The data structure
+   is stored in a flat integer vector. *)
+
+(**Applying the functor [Make] creates a fresh instance of the union-find
+   data structure. This functor is generative: each application returns a
+   new module, with its own mutable internal state and its own abstract type
+   [point]. *)
+module Make () : sig
+
+  (**[point] is the type of a point in the union-find data structure. It is
+     an abstract type. The keyword [private] indicates that a point [x] can
+     be converted to an integer index, by writing [x :> int]. This integer
+     index lies in the semi-open interval from 0 to [population()]. The
+     conversion in the reverse direction is not permitted. *)
+  type point = private int
+
+  type population = int
+
+  (**[population()] is the total number of points created so far. *)
+  val population : unit -> population
+
+  (**[fresh()] creates a new point, which forms a new singleton
+     equivalence class. *)
+  val fresh : unit -> point
+
+  (**[find x] finds the current representative element of the
+     equivalence class of the point [x]. *)
+  val find : point -> point
+
+  (**[is_representative x] determines whether [x] is currently
+     the representative element of its equivalence class. *)
+  val is_representative : point -> bool
+
+  (**[equal x y] determines whether [x] and [y] are equal,
+     that is, whether they are the same point. *)
+  val equal : point -> point -> bool
+
+  (**[equiv x y] determines whether [x] and [y] are equivalent,
+     that is, whether they are members of the same equivalence
+     class. (If they are now, then they will be forever.) *)
+  val equiv : point -> point -> bool
+
+  (**If [equiv x y] is true, then [union x y] has no observable effect.
+     Otherwise, [union x y] merges the equivalence classes of the points [x]
+     and [y]. In either case, after the call, [equiv x y] is true.
+
+     [union x y] returns a point [z] such that [equiv x z] and [equiv y z]
+     and [is_representative z] are true. The point [z] is either [x] or
+     [y]. *)
+  val union : point -> point -> point
+
+end

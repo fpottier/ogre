@@ -1,0 +1,149 @@
+module V = IntVector
+
+(* A parent is a point, that is, an index into the vector. *)
+type parent = int
+
+(* The rank of a vertex is the maximum length, in edges, of an uncompressed
+   path that leads to this vertex. In other words, the rank of [x] is the
+   height of the tree rooted at [x] that would exist if we did not perform
+   path compression. *)
+type rank = int
+
+(* We encode the disjoint sum [parent + rank] as a single integer value.
+   Our convention is as follows: a parent is encoded as itself; a rank
+   [rank] is encoded as the negative integer [-(rank+1)]. *)
+type info = int (* [parent] or [rank] *)
+
+let[@inline] is_root (info : info) : bool =
+  info < 0  (* info is a rank *)
+
+let[@inline] has_parent (info : info) : bool =
+  info >= 0 (* info is a parent *)
+
+let[@inline] decode_parent (info : info) : parent =
+  assert (has_parent info);
+  info
+
+let[@inline] encode_parent (parent : parent) : info =
+  assert (0 <= parent);
+  parent
+
+let[@inline] decode_rank (info : info) : rank =
+  assert (is_root info);
+  -(info+1) (* [info = -(rank+1)], so [rank = -(info+1)]. *)
+
+let[@inline] encode_rank (rank : rank) : info =
+  assert (0 <= rank);
+  -(rank+1)
+
+module[@inline] Make () = struct
+
+(* A union-find data structure is represented as a single flat vector,
+   which maps a point (a valid index) to an info, that is, to either
+   a parent or a rank. *)
+let uf =
+  let capacity = 128 in
+  V.make capacity
+
+(* A point is a valid index into the vector [uf]. *)
+type point = int
+
+let[@inline] info (x : point) : info =
+  V.get uf x
+
+let[@inline] set_parent (x : point) (y : point) : point =
+  V.set uf x (encode_parent y);
+  y
+
+let[@inline] set_rank (x : point) (rank : rank) =
+  V.set uf x (encode_rank rank)
+
+type population = int
+
+let[@inline] population () : population =
+  V.length uf
+
+let[@inline] fresh () : point =
+  (* [x] is the index of the new point. *)
+  let x = V.length uf in
+  (* This point is a root; its rank is 0. *)
+  let info = encode_rank 0 in
+  (* Push this information into the vector. *)
+  V.push uf info;
+  (* Return [x]. *)
+  x
+
+(* [find x] finds the representative vertex of the equivalence class of [x].
+   It does so by following the path from [x] to the root. Path compression
+   is performed (on the way back) by making every vertex along the path a
+   direct child of the representative vertex. No rank is altered. *)
+
+(* [find_non_root x info_x] is equivalent to [find x], but is specialized
+   for the case where we have already retrieved [info_x] and determined
+   that [x] is not a root. *)
+
+(* This formulation allows us to avoid a test [if z <> y then ...]
+   after the recursive call. Indeed, in this formulation, we can be
+   certain that [z <> y] is true. *)
+
+let rec find_non_root (x : point) (info_x : info) : point =
+  assert (has_parent info_x);
+  (* [x] has parent [y]. *)
+  let y = decode_parent info_x in
+  let info_y = info y in
+  if is_root info_y then
+    (* [y] is a root. There is nothing to do. *)
+    y
+  else
+    (* [y] is not a root. Find its representative [z]. *)
+    let z = find_non_root y info_y in
+    (* Because [y] is not a root, we must have [z <> y]. *)
+    assert (z <> y);
+    (* Perform path compression. *)
+    set_parent x z
+
+let find (x : point) : point =
+  let info_x = info x in
+  if is_root info_x then
+    (* [x] is a root. There is nothing to do. *)
+    x
+  else
+    (* [x] is not a root. *)
+    find_non_root x info_x
+
+let[@inline] is_representative (x : point) : bool =
+  is_root (info x)
+
+let equal =
+  Int.equal
+
+(* In [equiv x y], before testing [find x = find y], we first test [x = y].
+   This is not necessary, but might save time. It s *)
+
+let[@inline] equiv (x : point) (y : point) : bool =
+  x = y || find x = find y
+
+(* [union x y] merges the equivalence classes of [x] and [y] by installing a
+   link from one root vertex to the other. *)
+
+(* Linking is by rank: the smaller-ranked vertex is made to point to the
+   larger. If the two vertices have the same rank, then an arbitrary choice
+   is made, and the rank of the new root is incremented by one. *)
+
+let union (x : point) (y : point) : point =
+  let x = find x
+  and y = find y in
+  (* [x] and [y] are now roots. *)
+  if x = y then x else
+  let rx = decode_rank (info x)
+  and ry = decode_rank (info y) in
+  if rx < ry then
+    set_parent x y
+  else if rx > ry then
+    set_parent y x
+  else begin
+    set_rank x (rx + 1);
+    set_parent y x
+  end
+
+end
