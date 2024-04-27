@@ -117,11 +117,32 @@ let[@inline] is_representative (x : point) : bool =
 let equal =
   Int.equal
 
-(* In [equiv x y], before testing [find x = find y], we first test [x = y].
-   This is not necessary, but might save time. It s *)
+(* [equiv x y] could be implemented as [equal (find x) (find y)].
+   Here is a supposedly more efficient implementation. *)
 
-let[@inline] equiv (x : point) (y : point) : bool =
-  x = y || find x = find y
+let equiv (x : point) (y : point) : bool =
+  (* If [x] and [y] are equal then we are done (fast path). *)
+  equal x y ||
+  (* Otherwise, look them up. *)
+  let info_x, info_y = info x, info y in
+  match is_root info_x, is_root info_y with
+  | true, true ->
+      (* [x] and [y] are both roots, and we have already verified
+         that they are different points. So, they are not equivalent. *)
+      false
+  | true, false ->
+      (* [x] is a root; [y] is not. *)
+      let y = find_non_root y info_y in
+      equal x y
+  | false, true ->
+      (* [y] is a root; [x] is not. *)
+      let x = find_non_root x info_x in
+      equal x y
+  | false, false ->
+      (* Neither is a root. *)
+      let x = find_non_root x info_x
+      and y = find_non_root y info_y in
+      equal x y
 
 (* [union x y] merges the equivalence classes of [x] and [y] by installing a
    link from one root vertex to the other. *)
