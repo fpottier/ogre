@@ -1,0 +1,47 @@
+(* A reference implementation of hash sets. *)
+
+module Make (V : sig
+  type t
+  val hash  : t -> int
+  val equal : t -> t -> bool
+end) = struct
+
+  module H = Hashtbl.Make(V)
+
+  type set =
+    unit H.t
+
+  let create () : set =
+    H.create 32
+
+  let mem s x =
+    H.mem s x
+
+  (* OCaml's hash tables implement multi-sets: an element can be
+     present several times. We must compensate for this, and not
+     an element if it is already in the set. *)
+
+  let add s x =
+    let was_present = H.mem s x in
+    let was_absent = not was_present in
+    if was_absent then
+      H.add s x ();
+    was_absent
+
+  let add_absent s x =
+    let was_present = H.mem s x in
+    assert (not was_present);
+    H.add s x ()
+
+  let remove s x =
+    let was_present = H.mem s x in
+    H.remove s x;
+    was_present
+
+  let population s =
+    H.length s
+
+  let cleanup _s =
+    ()
+
+end

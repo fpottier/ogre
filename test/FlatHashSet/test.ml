@@ -1,0 +1,63 @@
+open Monolith
+
+module V = Int
+module R = Reference.Make(V)
+module C = Ogre.FlatHashSet.Make(V)
+
+(* -------------------------------------------------------------------------- *)
+
+(* We have one abstract set, namely [set]. *)
+
+let check _model =
+  C.check, constant "check"
+
+let set =
+  declare_abstract_type ~check ()
+
+(* We draw random integer keys. *)
+
+let value =
+  semi_open_interval 0 32
+
+(* The absence of a key in a set
+   is a precondition of [add_absent]. *)
+
+let absent (s : R.set) (x : int) : bool =
+  not (R.mem s x)
+
+(* -------------------------------------------------------------------------- *)
+
+(* Declare the operations. *)
+
+let () =
+
+  let spec = unit ^> set in
+  declare "create" spec R.create C.create;
+
+  let spec = set ^> value ^> bool in
+  declare "mem" spec R.mem C.mem;
+
+  let spec = set ^> value ^> bool in
+  declare "add" spec R.add C.add;
+
+  let spec = set ^>> fun s -> (absent s) % value ^> unit in
+  declare "add_absent" spec R.add_absent C.add_absent;
+
+  let spec = set ^> value ^> bool in
+  declare "remove" spec R.remove C.remove;
+
+  let spec = set ^> int in
+  declare "population" spec R.population C.population;
+
+  let spec = set ^> unit in
+  declare "cleanup" spec R.cleanup C.cleanup;
+
+  ()
+
+(* -------------------------------------------------------------------------- *)
+
+(* Start the engine! *)
+
+let () =
+  let fuel = 128 in
+  main fuel
