@@ -1,0 +1,390 @@
+(* -------------------------------------------------------------------------- *)
+
+(* The flag [debug] is automatically set to [true] in development builds (so,
+   debugging code is present while testing) and to [false] in release builds. *)
+
+(* Every use of [assert] must be protected by [if debug], so it is erased in
+   release builds. *)
+
+open Profile
+
+let debug =
+  not release
+
+(* -------------------------------------------------------------------------- *)
+
+(* The values that the user wishes to store in the set must be equipped with
+   a hash function and with an equality test. *)
+
+module Make (V : sig
+  type t
+  val hash  : t -> int
+  val equal : t -> t -> bool
+end) = struct
+open V
+
+type value =
+  V.t
+
+(* -------------------------------------------------------------------------- *)
+
+(* In the main [data] array, the content of each slot can be:
+
+   + [Void],   an empty slot;
+   + [Tomb],   a slot that was once occupied, but is now empty; or
+   + [Data x], a slot that currently contains the value [x]. *)
+
+(* The difference between [Void] and [Tomb] is that [Void] stops a search,
+   whereas [Tomb] does not. In other words, when searching linearly for an
+   element [x], if an empty slot is encountered, then the search stops, as
+   the data structure's invariant guarantees that [x] cannot appear beyond
+   this empty slot; whereas if a tombstone is encountered, then the search
+   continues, as [x] could appear beyond this tombstone. *)
+
+type content =
+  | Void
+  | Tomb
+  | Data of value
+
+(* A hash set is represented as follows. *)
+
+type set = {
+  (* The number of [Data _] elements in the [data] array. *)
+  mutable population : int;
+  (* The number of [Data _] and [Tomb] elements in the [data] array. *)
+  mutable occupied   : int;
+  (* The capacity of the [data] array, minus one. *)
+  mutable mask       : int;
+  (* The data array. The length of this array is a power of two. *)
+  mutable data       : content array;
+}
+
+(* A hash code is an arbitrary integer. *)
+
+type hash =
+  int
+
+(* An index into the [data] array. *)
+
+type index =
+  int
+
+(* A population count. *)
+
+type population =
+  int
+
+(* An array size. *)
+
+type capacity =
+  int
+
+(* -------------------------------------------------------------------------- *)
+
+(* Accessors. *)
+
+(* The definition of occupancy is based on [s.occupied], which counts both
+   empty slots and tombstones. This is required to ensure that every linear
+   search terminates.
+
+   Indeed, imagine what could happen if occupancy counted empty slots only.
+   Imagine that the [data] array is filled with tombstones. Then, occupancy
+   would be zero, yet every search would diverge, as it would never find an
+   empty slot. *)
+
+let[@inline] population (s : set) : population =
+  s.population
+
+let[@inline] capacity (s : set) : capacity =
+  Array.length s.data
+
+let[@inline] occupancy (s : set) : float =
+  float (s.occupied) /. float (capacity s)
+
+(* -------------------------------------------------------------------------- *)
+
+(* The functions [is_power_of_two] and [check] are used only during testing.  *)
+
+let rec is_power_of_two c =
+  c = 1 || is_power_of_two (c / 2)
+
+let check s =
+  if debug then begin
+    let capacity = capacity s in
+    assert (0 < capacity);
+    assert (is_power_of_two capacity);
+    assert (s.mask = capacity - 1);
+    assert (0 <= s.population && s.population <= capacity);
+    assert (0 <= s.occupied && s.occupied <= capacity);
+    let pop, occ = ref 0, ref 0 in
+    for k = 0 to capacity - 1 do
+      match s.data.(k) with
+      | Void   -> ()
+      | Tomb   -> incr occ
+      | Data _ -> incr occ; incr pop
+    done;
+    assert (s.population = !pop);
+    assert (s.occupied = !occ)
+  end
+
+(* -------------------------------------------------------------------------- *)
+
+(* Two parameters: initial capacity and maximal occupancy. *)
+
+(* To ensure that the linear search terminates, one must guarantee that there
+   is always at least one [Void] slot in the [data] array. This property must
+   hold also after an insertion, as the question "should we resize?" is asked
+   after each insertion (as opposed to before each insertion).
+
+   Thus, we must guarantee that, before an insertion, there exist at least two
+   [Void] slots. To guarantee this, it is sufficient to initially enforce
+   [max_occupancy + 2/initial_capacity <= 1].
+   Thereafter, the capacity of the [data] array can only grow, so
+   [max_occupancy + 2/capacity <= 1]
+   must be true as well. *)
+
+(* If [debug] is true then we use a small initial capacity, for testing. *)
+
+let initial_capacity =
+  if debug then 8 else 256
+
+let max_occupancy =
+  if debug then 0.75 else 0.9 (* TODO adjust *)
+
+let () =
+  if debug then assert (max_occupancy +. 2.0 /. float initial_capacity <= 1.0)
+
+(* -------------------------------------------------------------------------- *)
+
+(* [index s h] converts the hash code [h] to an index into the [data] array. *)
+
+let[@inline] index (s : set) (h : hash) : index =
+  (* Because the length of the [data] array is a power of two,
+     the desired index can be computed by keeping just the least
+     significant bits of the hash code [h], as follows. *)
+  h land s.mask
+
+(* [start s x] is the index where a search for [x] begins. *)
+
+let[@inline] start (s : set) (x : value) : index =
+  index s (hash x)
+
+(* [next s i] increments the index [i] into the [data] array, while handling
+   wrap-around. *)
+
+let[@inline] next (s : set) (i : index) : index =
+  (i + 1) land s.mask
+
+(* -------------------------------------------------------------------------- *)
+
+(* Searching for an element [x], in order to determine whether it is present. *)
+
+(* [j] is the index that is currently under examination. *)
+
+(* The Boolean result indicates whether [x] was found. *)
+
+let rec mem (s : set) (x : value) (j : int) : bool =
+  match s.data.(j) with
+  | Void ->
+      (* [x] is not in the set. *)
+      false
+  | Tomb ->
+      (* [x] might be in the set beyond this tombstone. *)
+      mem s x (next s j)
+  | Data y ->
+      (* If [x] and [y] are equal, then we have found [x];
+         otherwise, skip this slot and continue searching. *)
+      equal x y || mem s x (next s j)
+
+(* -------------------------------------------------------------------------- *)
+
+(* Searching for an element [x] and removing it if it is present. *)
+
+(* The Boolean result indicates whether [x] was found and removed. *)
+
+(* The field [s.population] is updated. *)
+
+(* The field [s.occupied] is not affected by a removal. *)
+
+let rec remove (s : set) (x : value) (j : int) : bool =
+  match s.data.(j) with
+  | Void ->
+      (* [x] is not in the set. *)
+      false
+  | Tomb ->
+      (* [x] might be in the set beyond this tombstone. *)
+      remove s x (next s j)
+  | Data y ->
+      if equal x y then begin
+        (* We have found [x]. Remove it. *)
+        s.data.(j) <- Tomb;
+        s.population <- s.population - 1;
+        (* [s.occupied] is unchanged. *)
+        true
+      end
+      else
+        (* Skip this slot and continue searching. *)
+        remove s x (next s j)
+
+(* -------------------------------------------------------------------------- *)
+
+(* Searching for an element [x] and inserting it if it is absent. *)
+
+(* The Boolean result indicates whether [x] was inserted. *)
+
+(* The fields [s.population] and [s.occupied] are updated. *)
+
+let rec search (s : set) (x : value) (j : int) : bool =
+  match s.data.(j) with
+  | Void ->
+      (* [x] is not in the set, and can be inserted here. *)
+      s.data.(j) <- Data x;
+      s.population <- s.population + 1;
+      s.occupied <- s.occupied + 1;
+      true
+  | Tomb ->
+      (* [x] might be in the set, somewhere beyond this tombstone. *)
+      if mem s x (next s j) then
+        (* Indeed, it is. There is nothing to do. *)
+        (* TODO we could swap this tombstone with the slot where [x] was found *)
+        false
+      else begin
+        (* [x] is not present beyond this tombstone, so it can be
+           inserted here. *)
+        s.data.(j) <- Data x;
+        s.population <- s.population + 1;
+        (* [s.occupied] is unchanged. *)
+        true
+      end
+  | Data y ->
+      if equal x y then
+        (* We have found [x]. It is already present in the set. *)
+        false
+      else
+        (* Skip this slot and continue searching. *)
+        (* TODO we could also insert [x] here and displace [y],
+           but it is not clear whether that would be more efficient. *)
+        search s x (next s j)
+
+(* -------------------------------------------------------------------------- *)
+
+(* A special case of [search], where we assume that [x] is not in the set. *)
+
+(* [x] is always inserted. No Boolean result is returned. *)
+
+(* The fields [s.population] and [s.occupied] are updated. *)
+
+let rec search_absent (s : set) (x : value) (j : int) =
+  match s.data.(j) with
+  | Void ->
+      s.data.(j) <- Data x;
+      s.population <- s.population + 1;
+      s.occupied <- s.occupied + 1
+  | Tomb ->
+      (* Because [x] is not in the set, it can be safely inserted here,
+         by overwriting this tombstone. *)
+      s.data.(j) <- Data x;
+      s.population <- s.population + 1
+      (* [s.occupied] is unchanged. *)
+  | Data y ->
+      (* [x] is not in the set. *)
+      if debug then assert (not (equal x y));
+      (* Skip this slot and continue searching. *)
+      search_absent s x (next s j)
+
+(* -------------------------------------------------------------------------- *)
+
+(* A special case of [search], where:
+
+   + we assume that [x] is not in the set;
+   + we assume that there are no tombstones;
+   + the fields [s.population] and [s.occupied] are NOT updated. *)
+
+(* [x] is always inserted. No Boolean result is returned. *)
+
+let rec search_absent_no_updates (s : set) (x : value) (j : int) =
+  match s.data.(j) with
+  | Void
+  | Tomb ->
+      if debug then assert (s.data.(j) <> Tomb);
+      s.data.(j) <- Data x
+  | Data y ->
+      if debug then assert (not (equal x y));
+      search_absent_no_updates s x (next s j)
+
+(* -------------------------------------------------------------------------- *)
+
+(* [resize s factor] allocates a new data array whose capacity is [factor]
+   times the capacity of the current [data] array. Then, it copies the content
+   of the old data array to the new one. *)
+
+(* The [factor] parameter is typically 1 or 2. It must be a power of two. *)
+
+let resize (s : set) (factor : int) =
+  if debug then assert (is_power_of_two factor);
+  let old_data = s.data in
+  let old_capacity = capacity s in
+  let capacity = factor * old_capacity in
+  s.mask <- capacity - 1;
+  s.data <- Array.make capacity Void;
+  (* At this point, [s] is a valid empty set, except for the [population]
+     and [occupied] fields. *)
+  (* Every element of the old data array must now be inserted into [s]. Each
+     insertion operation inserts a new element (one that is not already
+     present), and no tombstones can be encountered. Also, the [population]
+     and [occupied] fields need not be updated. Thus, [search_no_pop_no_occ]
+     is used. *)
+  for k = 0 to old_capacity - 1 do
+    match old_data.(k) with
+    | Void
+    | Tomb ->
+        ()
+    | Data x ->
+        search_absent_no_updates s x (start s x)
+  done;
+  (* The population is unchanged. There are no tombstones any more,
+     so [s.occupied] now coincides with [s.population]. *)
+  s.occupied <- s.population
+
+(* -------------------------------------------------------------------------- *)
+
+(* Public functions. *)
+
+let create () =
+  let capacity = initial_capacity in
+  let population = 0
+  and occupied = 0
+  and mask = capacity - 1
+  and data = Array.make capacity Void in
+  { population; occupied; mask; data }
+
+let[@inline] mem (s : set) (x : value) : bool =
+  mem s x (start s x)
+
+let add (s : set) (x : value) : bool =
+  let was_added = search s x (start s x) in
+  (* If the maximum occupancy is now exceeded, then the capacity of the [data]
+     array must be increased. (It is doubled.) *)
+  if was_added && occupancy s > max_occupancy then
+      resize s 2;
+  (* There must always remain at least one empty slot. Otherwise, searches
+     would diverge. *)
+  if debug then assert (population s < capacity s);
+  was_added
+
+let add_absent (s : set) (x : value) =
+  search_absent s x (start s x);
+  if occupancy s > max_occupancy then
+    resize s 2
+
+let[@inline] remove (s : set) (x : value) : bool =
+  remove s x (start s x)
+
+let[@inline] cleanup (s : set) =
+  resize s 1
+
+let statistics (s : set) : string =
+  Printf.sprintf "Population: %d\nCapacity: %d\nOccupancy: %.3f\n"
+    (population s) (capacity s) (occupancy s)
+
+end

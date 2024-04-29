@@ -1,11 +1,32 @@
-(env
-  (dev     (flags :standard -w @A-4))
-  (release (flags :standard))
-)
-
+;; This is a library.
 (library
   (name ogre)
   (public_name ogre)
 )
 
+;; Warnings are enabled in development builds and disabled in release builds.
+(env
+  (dev     (flags :standard -w @A-4) (ocamlopt_flags :standard -S))
+  (release (flags :standard        ) (ocamlopt_flags :standard -S))
+)
+
+;; This rule allows distinguishing development builds and release builds.
+;; The file profile.ml defines the Boolean flag [release] to be [true]
+;; in a release build and false in a development build.
+
+(rule
+  (enabled_if (= %{profile} dev))
+  (action
+    (with-stdout-to profile.ml
+      (echo "let release = false\n")
+)))
+
+(rule
+  (enabled_if (= %{profile} release))
+  (action
+    (with-stdout-to profile.ml
+      (echo "let release = true\n")
+)))
+
+;; Request documentation.
 (documentation)
