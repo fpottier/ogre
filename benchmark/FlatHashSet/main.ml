@@ -2,6 +2,7 @@ open Printf
 
 module B = Common.Benchmark
 module O = Ogre.FlatHashSet.Make(Int)
+module H = Hashtbl.Make(Int)
 
 let n = 1000000
 
@@ -36,10 +37,10 @@ let htbl_insertions =
   and basis =
     n
   and run () () =
-    let s = Hashtbl.create 128 in
+    let s = H.create 128 in
     for i = 0 to n-1 do
       let x = xs.(i) in
-      Hashtbl.add s x ()
+      H.add s x ()
     done
   in
   B.benchmark ~name ~quota ~basis ~run
