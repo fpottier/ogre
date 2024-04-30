@@ -149,7 +149,7 @@ let initial_capacity =
   if debug then 8 else 256
 
 let max_occupancy =
-  if debug then 0.75 else 0.9 (* TODO adjust *)
+  if debug then 0.75 else 0.95 (* TODO adjust *)
 
 let () =
   if debug then assert (max_occupancy +. 2.0 /. float initial_capacity <= 1.0)
