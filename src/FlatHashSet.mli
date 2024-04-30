@@ -19,8 +19,14 @@ end) : sig
   (**[create()] creates a fresh empty set. *)
   val create : unit -> set
 
-  (**[mem s x] determines whether the value [x] is a member of the set [s]. *)
+  (**[mem s x] determines whether the value [x], or some value that is
+     equivalent to [x], is a member of the set [s]. *)
   val mem : set -> value -> bool
+
+  (**[find s x] determines whether some value [y] that is equivalent
+     to [x] is a member of the set [s]. If so, [y] is returned.
+     Otherwise, [Not_found] is raised. *)
+  val find : set -> value -> value
 
   (**[add s x] inserts the value [x] into the set [s]. If [x] is already a
      member of [s], this call has no effect. The Boolean result indicates

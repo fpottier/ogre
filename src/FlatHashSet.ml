@@ -14,7 +14,7 @@ let debug =
 (* -------------------------------------------------------------------------- *)
 
 (* The values that the user wishes to store in the set must be equipped with
-   a hash function and with an equality test. *)
+   a hash function and with an equivalence test. *)
 
 module Make (V : sig
   type t
@@ -25,6 +25,11 @@ open V
 
 type value =
   V.t
+
+(* Although [equal] is traditionally named [equal], it is equivalence test. *)
+
+let equiv =
+  equal
 
 (* -------------------------------------------------------------------------- *)
 
@@ -178,7 +183,8 @@ let[@inline] next (s : set) (i : index) : index =
 
 (* -------------------------------------------------------------------------- *)
 
-(* Searching for an element [x], in order to determine whether it is present. *)
+(* Searching for an element [x], in order to determine whether [x]
+   (or some value that is equivalent to [x]) is present in the set. *)
 
 (* [j] is the index that is currently under examination. *)
 
@@ -193,9 +199,25 @@ let rec mem (s : set) (x : value) (j : int) : bool =
       (* [x] might be in the set beyond this tombstone. *)
       mem s x (next s j)
   | Data y ->
-      (* If [x] and [y] are equal, then we have found [x];
+      (* If [x] and [y] are equivalent, then we have succeeded;
          otherwise, skip this slot and continue searching. *)
-      equal x y || mem s x (next s j)
+      equiv x y || mem s x (next s j)
+
+(* [find] is analogous to [mem], but returns the element [y] that is found,
+   and raises an exception if no element that is equivalent to [x] is found. *)
+
+let rec find (s : set) (x : value) (j : int) : value =
+  match s.data.(j) with
+  | Void ->
+      (* [x] is not in the set. *)
+      raise Not_found
+  | Tomb ->
+      (* [x] might be in the set beyond this tombstone. *)
+      find s x (next s j)
+  | Data y ->
+      (* If [x] and [y] are equivalent, then we have found [y];
+         otherwise, skip this slot and continue searching. *)
+      if equiv x y then y else find s x (next s j)
 
 (* -------------------------------------------------------------------------- *)
 
@@ -216,7 +238,7 @@ let rec remove (s : set) (x : value) (j : int) : bool =
       (* [x] might be in the set beyond this tombstone. *)
       remove s x (next s j)
   | Data y ->
-      if equal x y then begin
+      if equiv x y then begin
         (* We have found [x]. Remove it. *)
         s.data.(j) <- Tomb;
         s.population <- s.population - 1;
@@ -258,7 +280,7 @@ let rec search (s : set) (x : value) (j : int) : bool =
         true
       end
   | Data y ->
-      if equal x y then
+      if equiv x y then
         (* We have found [x]. It is already present in the set. *)
         false
       else
@@ -289,7 +311,7 @@ let rec search_absent (s : set) (x : value) (j : int) =
       (* [s.occupied] is unchanged. *)
   | Data y ->
       (* [x] is not in the set. *)
-      if debug then assert (not (equal x y));
+      if debug then assert (not (equiv x y));
       (* Skip this slot and continue searching. *)
       search_absent s x (next s j)
 
@@ -310,7 +332,7 @@ let rec search_absent_no_updates (s : set) (x : value) (j : int) =
       if debug then assert (s.data.(j) <> Tomb);
       s.data.(j) <- Data x
   | Data y ->
-      if debug then assert (not (equal x y));
+      if debug then assert (not (equiv x y));
       search_absent_no_updates s x (next s j)
 
 (* -------------------------------------------------------------------------- *)
@@ -361,6 +383,9 @@ let create () =
 
 let[@inline] mem (s : set) (x : value) : bool =
   mem s x (start s x)
+
+let[@inline] find (s : set) (x : value) : value =
+  find s x (start s x)
 
 let add (s : set) (x : value) : bool =
   let was_added = search s x (start s x) in

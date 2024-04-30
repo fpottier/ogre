@@ -1,6 +1,15 @@
 open Monolith
 
-module V = Int
+(* We use integer values, and equip them with an equivalence relation
+   that is not equality. We view two integer values are equivalent if
+   they are equal except possibly in their least significant bit. *)
+module V = struct
+  type t = int
+  let normalize x = x lor 1
+  let equal x y = Int.equal (normalize x) (normalize y)
+  let hash x = Int.hash (normalize x)
+end
+
 module R = Reference.Make(V)
 module C = Ogre.FlatHashSet.Make(V)
 
@@ -36,6 +45,9 @@ let () =
 
   let spec = set ^> value ^> bool in
   declare "mem" spec R.mem C.mem;
+
+  let spec = set ^> value ^!> value in
+  declare "find" spec R.find C.find;
 
   let spec = set ^> value ^> bool in
   declare "add" spec R.add C.add;

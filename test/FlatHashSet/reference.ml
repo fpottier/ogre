@@ -9,13 +9,16 @@ end) = struct
   module H = Hashtbl.Make(V)
 
   type set =
-    unit H.t
+    V.t H.t
 
   let create () : set =
     H.create 32
 
   let mem s x =
     H.mem s x
+
+  let find s x =
+    H.find s x
 
   (* OCaml's hash tables implement multi-sets: an element can be
      present several times. We must compensate for this, and not
@@ -25,13 +28,13 @@ end) = struct
     let was_present = H.mem s x in
     let was_absent = not was_present in
     if was_absent then
-      H.add s x ();
+      H.add s x x;
     was_absent
 
   let add_absent s x =
     let was_present = H.mem s x in
     assert (not was_present);
-    H.add s x ()
+    H.add s x x
 
   let remove s x =
     let was_present = H.mem s x in
