@@ -45,6 +45,9 @@ let htbl_insertions =
   B.benchmark ~name ~quota ~basis ~run
 
 let () =
+  assert (Ogre.Profile.release)
+
+let () =
   B.drive_and_display flat_insertions;
   B.drive_and_display htbl_insertions;
   ()
