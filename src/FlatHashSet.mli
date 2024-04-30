@@ -1,9 +1,10 @@
 (**This module implements a hash set as a flat array, using linear probing. *)
 
-(**The values that the user wishes to store in the set must be equipped with a
-   hash function and with an equivalence test. The hash function must respect
-   this equivalence: that is, if the values [x] and [y] are equivalent then
-   [f x = f y] must hold. *)
+(**The values that the user wishes to store in the set must be equipped
+   with a hash function [hash] and with an equivalence test [equal]. (Yes,
+   the {i equivalence} function is conventionally named [equal].) The hash
+   function must respect this equivalence: that is, [equiv x y] implies
+   [hash x = hash y]. *)
 module Make (V : sig
   type t
   val hash  : t -> int
@@ -13,35 +14,36 @@ end) : sig
   (**The type of the values contained in a set. *)
   type value = V.t
 
-  (**The type of sets. *)
+  (**The type of sets. A set always contains at most one value of each
+     equivalence class: that is, [mem s x] and [mem s y] and [equiv x y]
+     imply [x = y]. *)
   type set
 
   (**[create()] creates a fresh empty set. *)
   val create : unit -> set
 
-  (**[mem s x] determines whether the value [x], or some value that is
-     equivalent to [x], is a member of the set [s]. *)
+  (**[mem s x] determines whether [x], or some equivalent value, is a member
+     of the set [s]. *)
   val mem : set -> value -> bool
 
-  (**[find s x] determines whether some value [y] that is equivalent
-     to [x] is a member of the set [s]. If so, [y] is returned.
-     Otherwise, [Not_found] is raised. *)
+  (**[find s x] determines whether some value [y] that is equivalent to [x]
+     is a member of the set [s]. If so, [y] is returned. Otherwise,
+     [Not_found] is raised. *)
   val find : set -> value -> value
 
-  (**[add s x] inserts the value [x] into the set [s]. If [x] is already a
-     member of [s], this call has no effect. The Boolean result indicates
-     whether [x] was effectively added to the set, that is, whether [x] was
-     initially absent. *)
+  (**If [x] or some equivalent value is a member of the set [s], then
+     [add s x] has no effect and returns [false]. Otherwise, [add s x]
+     inserts the value [x] into the set [s] and returns [true]. *)
   val add : set -> value -> bool
 
-  (**[add_absent s x] inserts the value [x] into the set [s]. [x] must not
-     already be a member of [s]. No result is returned. *)
+  (**[add_absent s x] inserts the value [x] into the set [s]. [x], or
+     some equivalent value, must not already be a member of [s]. No
+     result is returned. *)
   val add_absent : set -> value -> unit
 
-  (**[remove s x] removes the value [x] from the set [s]. If [x] is not a
-     member of [s], this call has no effect. The Boolean result indicates
-     whether [x] was effectively removed from the set, that is, whether [x]
-     was initially present. *)
+  (**If some value [y] that is equivalent to [x] is a member of the set
+     [s], then [remove s x] removes [y] from the set [s] and returns
+     [true]. Otherwise, this call has no effect and returns [false]. *)
   val remove : set -> value -> bool
 
   type population = int
