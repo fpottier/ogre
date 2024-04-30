@@ -19,7 +19,7 @@ end) = struct
 
   (* OCaml's hash tables implement multi-sets: an element can be
      present several times. We must compensate for this, and not
-     an element if it is already in the set. *)
+     add an element if it is already in the set. *)
 
   let add s x =
     let was_present = H.mem s x in
