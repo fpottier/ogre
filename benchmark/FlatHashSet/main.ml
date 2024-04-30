@@ -33,7 +33,7 @@ let htbl_insertions =
     sprintf "Inserting %d values drawn from a universe of size %d (Hashtbl)"
       n u
   and quota =
-    if n <= 1000000 then "1.0s" else "10.0s"
+    if n <= 1000000 then "5.0s" else "10.0s"
   and basis =
     n
   and run () () =
