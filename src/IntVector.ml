@@ -72,10 +72,9 @@ let init n f =
 
 let copy v =
   (* The length of the original vector is the capacity of the new vector. *)
-  let { length; _ } = v in
+  let { length; data; _ } = v in
   let capacity = length in
-  let data = new_data_array capacity in
-  blit v.data 0 length data 0;
+  let data = sub data 0 length in
   { length; capacity; data }
 
 let[@inline] validate v i =
