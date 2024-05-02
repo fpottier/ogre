@@ -1,0 +1,150 @@
+module type STRUCTURE = sig
+  type 'a t
+  val none  : 'a t
+  val hash  : ('a -> int) -> ('a t -> int)
+  val equal : ('a -> 'a -> bool) -> ('a t -> 'a t -> bool)
+  (* TODO compare? *)
+end
+
+module Make (Structure : STRUCTURE) () = struct
+
+(* -------------------------------------------------------------------------- *)
+
+module U =
+  FlatUnionFind.Make()
+
+type point =
+  U.point
+
+type index =
+  int
+
+let[@inline] index (x : point) : index =
+  (x : point :> index)
+
+type structure =
+  point Structure.t
+
+module S = struct
+
+  let structure =
+    Vector.create Structure.none
+
+  let[@inline] length () =
+    Vector.length structure
+
+  let[@inline] hash (s : structure) =
+    Structure.hash index s
+
+  let[@inline] equal (s1 : structure) (s2 : structure) =
+    Structure.equal U.equal s1 s2
+
+  let[@inline] get (x : point) : structure =
+    Vector.get structure (index x)
+
+(* TODO
+  let[@inline] set (x : point) (s : structure) =
+    Vector.set structure (index x) s
+ *)
+
+  let[@inline] push (s : structure) =
+    Vector.push structure s
+
+  let[@inline] drop () =
+    Vector.drop structure
+
+end
+
+module V = struct
+
+  type t =
+    point
+
+  let[@inline] hash (x : point) =
+    S.hash (S.get x)
+
+  let[@inline] equal (x1 : point) (x2 : point) =
+    S.equal (S.get x1) (S.get x2)
+
+end
+
+module H = struct
+
+  include FlatHashSet.Make(V)
+
+  let h : set =
+    create()
+
+  let[@inline] find (x : point) : point =
+    find h x
+
+  let[@inline] add_absent (x : point) : unit =
+    add_absent h x
+
+end
+
+(* TODO
+module Parent = struct
+
+  (* TODO what list data structure for parent lists? *)
+
+  let parent =
+    Vector.create []
+
+  let[@inline] get (x : point) : point list =
+    Vector.get parent (index x)
+
+  let[@inline] set (x : point) (parents : point list) =
+    Vector.set parent (index x) parents
+
+end
+ *)
+
+(* TODO
+module Pending = struct
+
+  let pending =
+    IntVector.create()
+
+end
+ *)
+
+let check () =
+  (* TODO check consistency of the data structures *)
+  let n = U.population() in
+  assert (S.length() = n);
+  ()
+
+(* -------------------------------------------------------------------------- *)
+
+let[@inline] fresh () : point =
+  let x = U.fresh() in
+  S.push Structure.none;
+  x
+
+(* TODO [Structure.none] means "no structure",
+        which is not the same as "known structure, with arity 0". *)
+let fresh' (s : structure) : point =
+  assert (s <> Structure.none);
+  let x = U.fresh() in
+  S.push s;
+  (* Use the hash set to determine whether a point with the desired
+     structure already exists. *)
+  match H.find x with
+  | x' ->
+      assert (S.equal s (S.get x'));
+      (* A point [x'] with the desired structure already exists.
+         Undo the creation of [x], and return [x']. *)
+      U.drop x;
+      S.drop ();
+      x'
+  | exception Not_found ->
+      (* No point with the desired structure exists. *)
+      (* Record the existence of the new point [x] in the hash set. *)
+      H.add_absent x;
+      (* TODO create parent links *)
+      x
+
+(* -------------------------------------------------------------------------- *)
+
+end
