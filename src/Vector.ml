@@ -1,6 +1,8 @@
 module A = Array
 
 type vector = {
+  (* The value that is used to initialize empty slots. *)
+  default          : int;
   (* The logical length of the vector. *)
   mutable length   : int;
   (* The data array. *)
@@ -26,8 +28,7 @@ let[@inline] capacity v =
 (* [new_data_array capacity] allocates a new data array
    whose capacity is [capacity]. *)
 
-let[@inline] new_data_array capacity =
-  let default = 0 in
+let[@inline] new_data_array capacity default =
   A.make capacity default
 
 (* [blit data1 ofs1 len1 data2 ofs2] copies a segment of the array [data1],
@@ -44,25 +45,25 @@ let[@inline] blit data1 ofs1 len1 data2 ofs2 =
 let[@inline] sub data ofs len =
   A.sub data ofs len
 
-let make capacity =
+let make capacity default =
   let length = 0 in
-  let data = new_data_array capacity in
-  { length; data }
+  let data = new_data_array capacity default in
+  { default; length; data }
 
-let[@inline] create () =
-  make 0
+let[@inline] create default =
+  make 0 default
 
-let init n f =
+let init n default f =
   let length = n
   and capacity = n in
   let data = A.init capacity f in
-  { length; data }
+  { default; length; data }
 
 let copy v =
   (* The length of the original vector is the capacity of the new vector. *)
-  let { length; data } = v in
+  let { default; length; data } = v in
   let data = sub data 0 length in
-  { length; data }
+  { default; length; data }
 
 let[@inline] validate v i =
    assert (0 <= i && i < v.length)
@@ -102,7 +103,7 @@ let[@inline] clear v =
 let reset v =
   v.length <- 0;
   let capacity = 0 in
-  v.data <- new_data_array capacity
+  v.data <- new_data_array capacity v.default
 
 let set_lower_capacity v new_capacity =
   assert (new_capacity < capacity v);
@@ -111,7 +112,7 @@ let set_lower_capacity v new_capacity =
 
 let set_higher_capacity v new_capacity =
   assert (new_capacity > capacity v);
-  let new_data = new_data_array new_capacity in
+  let new_data = new_data_array new_capacity v.default in
   blit v.data 0 v.length new_data 0;
   v.data <- new_data
 
@@ -151,12 +152,12 @@ let[@inline] ensure_extra_capacity v delta =
   ensure_capacity v (length v + delta)
 
 let fit_capacity v =
-  let { length; data } = v in
+  let { length; data; _ } = v in
   if length < capacity v then
     v.data <- sub data 0 length
 
 let push v x =
-  let { length; data } = v in
+  let { length; data; _ } = v in
   if length < capacity v then begin
     A.set data length x;
     v.length <- length + 1
@@ -165,7 +166,7 @@ let push v x =
     assert (length = capacity v);
     ensure_higher_capacity v (length + 1);
     (* Try again. *)
-    let { length; data } = v in
+    let { length; data; _ } = v in
     assert (length < capacity v);
     A.set data length x;
     v.length <- length + 1

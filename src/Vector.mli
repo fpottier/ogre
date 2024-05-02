@@ -18,17 +18,20 @@ val is_empty : vector -> bool
    It is greater than or equal to [length v]. *)
 val capacity : vector -> capacity
 
-(**[make capacity] creates a new vector of length 0 and capacity
-   [capacity]. *)
-val make : capacity -> vector
+(**[make capacity default] creates a new vector of length 0 and capacity
+   [capacity]. The [default] element is used to fill empty slots when the
+   vector is created or enlarged. *)
+val make : capacity -> element -> vector
 
-(**[create()] creates a new vector of length 0 and capacity 0.
-   It is equivalent to [make 0]. *)
-val create : unit -> vector
+(**[create default] creates a new vector of length 0 and capacity 0.
+   It is equivalent to [make 0 default]. *)
+val create : element -> vector
 
-(**[init n f] creates a new vector of length and capacity [n]
-   and initializes it by storing the value [f i] at each index [i]. *)
-val init : length -> (index -> element) -> vector
+(**[init n default f] creates a new vector of length and capacity [n]
+   and initializes it by storing the value [f i] at each index [i].
+   The [default] element is used to fill empty slots when the vector
+   is enlarged. *)
+val init : length -> element -> (index -> element) -> vector
 
 (**[copy v] creates a new vector of length and capacity [length v]
    and initializes it with a copy of the data stored in [v]. *)
