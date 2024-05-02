@@ -3,7 +3,7 @@ module type STRUCTURE = sig
   val none  : 'a t
   val hash  : ('a -> int) -> ('a t -> int)
   val equal : ('a -> 'a -> bool) -> ('a t -> 'a t -> bool)
-  (* TODO compare? *)
+  val iter  : ('a -> unit) -> 'a t -> unit
 end
 
 module Make (Structure : STRUCTURE) () = struct
@@ -83,7 +83,6 @@ module H = struct
 
 end
 
-(* TODO
 module Parent = struct
 
   (* TODO what list data structure for parent lists? *)
@@ -91,14 +90,19 @@ module Parent = struct
   let parent =
     Vector.create []
 
+  let[@inline] push () =
+    Vector.push parent []
+
   let[@inline] get (x : point) : point list =
     Vector.get parent (index x)
 
   let[@inline] set (x : point) (parents : point list) =
     Vector.set parent (index x) parents
 
+  let[@inline] add (x : point) (parent : point) =
+    set x (parent :: get x)
+
 end
- *)
 
 (* TODO
 module Pending = struct
@@ -120,6 +124,7 @@ let check () =
 let[@inline] fresh () : point =
   let x = U.fresh() in
   S.push Structure.none;
+  Parent.push();
   x
 
 (* TODO [Structure.none] means "no structure",
@@ -142,7 +147,11 @@ let fresh' (s : structure) : point =
       (* No point with the desired structure exists. *)
       (* Record the existence of the new point [x] in the hash set. *)
       H.add_absent x;
-      (* TODO create parent links *)
+      (* Record a parent link from every point that occurs in [s]
+         to the new point [x]. *)
+      Parent.push();
+      Structure.iter (fun (child : point) -> Parent.add child x) s;
+        (* TODO deduplicate if a child occurs several times? *)
       x
 
 (* -------------------------------------------------------------------------- *)
