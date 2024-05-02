@@ -16,7 +16,7 @@ let debug =
 (* The values that the user wishes to store in the set must be equipped with
    a hash function and with an equivalence test. *)
 
-module Make (V : sig
+module[@inline] Make (V : sig
   type t
   val hash  : t -> int
   val equal : t -> t -> bool
