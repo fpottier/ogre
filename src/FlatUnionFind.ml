@@ -73,6 +73,11 @@ let[@inline] fresh () : point =
   (* Return [x]. *)
   x
 
+let[@inline] drop (x : point) =
+  (* [x] must be the last point. *)
+  assert (x + 1 = population());
+  V.drop uf
+
 (* [find x] finds the representative vertex of the equivalence class of [x].
    It does so by following the path from [x] to the root. Path compression
    is performed (on the way back) by making every vertex along the path a

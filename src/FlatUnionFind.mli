@@ -24,6 +24,11 @@ module Make () : sig
      equivalence class. *)
   val fresh : unit -> point
 
+  (**[drop x] undoes the creation of the point [x]. This is permitted only
+     if no new point was created since [x] was created (or if those new
+     points were themselves dropped). *)
+  val drop : point -> unit
+
   (**[find x] finds the current representative element of the
      equivalence class of the point [x]. *)
   val find : point -> point
