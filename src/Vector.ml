@@ -1,14 +1,10 @@
-open Bigarray
-module A = Array1
-
-(* A vector is implemented using a bigarray, so its content is not scanned
-   by the OCaml garbage collector. *)
+module A = Array
 
 type vector = {
   (* The logical length of the vector. *)
   mutable length   : int;
   (* The data array. *)
-  mutable data     : (int, int_elt, c_layout) A.t;
+  mutable data     : int A.t;
 }
 
 type element = int
@@ -23,7 +19,7 @@ let[@inline] is_empty v =
   length v = 0
 
 let[@inline] capacity v =
-  let capacity = A.dim v.data in
+  let capacity = A.length v.data in
   assert (v.length <= capacity);
   capacity
 
@@ -31,27 +27,22 @@ let[@inline] capacity v =
    whose capacity is [capacity]. *)
 
 let[@inline] new_data_array capacity =
-  A.create Int C_layout capacity
+  let default = 0 in
+  A.make capacity default
 
 (* [blit data1 ofs1 len1 data2 ofs2] copies a segment of the array [data1],
    described by offset [ofs1] and length [len1], into a segment of the array
    [data2], described by offset [ofs2] and length [len1]. *)
 
 let[@inline] blit data1 ofs1 len1 data2 ofs2 =
-  let len2 = len1 in
-  A.blit
-    (A.sub data1 ofs1 len1)
-    (A.sub data2 ofs2 len2)
+  let len = len1 in
+  A.blit data1 ofs1 data2 ofs2 len
 
 (* [sub data ofs len] creates a new data array and copies the segment
    described by [data], [ofs] and [len] into it. *)
 
 let[@inline] sub data ofs len =
-  let new_data = new_data_array len in
-  A.blit
-    (A.sub data ofs len)
-    new_data;
-  new_data
+  A.sub data ofs len
 
 let make capacity =
   let length = 0 in
@@ -64,15 +55,13 @@ let[@inline] create () =
 let init n f =
   let length = n
   and capacity = n in
-  let data = A.init Int C_layout capacity f in
+  let data = A.init capacity f in
   { length; data }
 
 let copy v =
   (* The length of the original vector is the capacity of the new vector. *)
-  let { length; _ } = v in
-  let capacity = length in
-  let data = new_data_array capacity in
-  blit v.data 0 length data 0;
+  let { length; data } = v in
+  let data = sub data 0 length in
   { length; data }
 
 let[@inline] validate v i =
@@ -133,10 +122,11 @@ let set_capacity v new_capacity =
   else if new_capacity > capacity v then
     set_higher_capacity v new_capacity
 
-(* Big arrays apparently have no maximum size, so, in [next_capacity],
-   there is no need to impose a maximum size. We jump to size at least 8
-   in all situations; we grow by a factor of 2 under a certain threshold,
-   and by a factor of 3/2 beyond this threshold. *)
+(* We jump to size at least 8 in all situations; we grow by a factor
+   of 2 under a certain threshold, and by a factor of 3/2 beyond this
+   threshold. *)
+
+(* TODO take [max_array_size] into account *)
 
 let[@inline] next_capacity capacity =
   max 8 (
