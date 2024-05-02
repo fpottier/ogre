@@ -15,7 +15,7 @@ module C = Ogre.FlatHashSet.Make(V)
 
 (* -------------------------------------------------------------------------- *)
 
-(* We have one abstract set, namely [set]. *)
+(* We have one abstract type, namely [set]. *)
 
 let check _model =
   C.check, constant "check"
