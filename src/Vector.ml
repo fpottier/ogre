@@ -91,6 +91,12 @@ let pop_opt v =
   else
     None
 
+let drop v =
+  let { length; _ } = v in
+  assert (length > 0);
+  let i = length - 1 in
+  v.length <- i
+
 let truncate v n =
   assert (0 <= n);
   if n < length v then
