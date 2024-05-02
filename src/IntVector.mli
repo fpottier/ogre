@@ -56,6 +56,10 @@ val pop_opt : vector -> element option
    The vector must be nonempty. *)
 val pop : vector -> element
 
+(**[drop v] removes the last element of the vector [v].
+   The vector must be nonempty. *)
+val drop : vector -> unit
+
 (**If [n] is less than [length v], then [truncate v n] sets the length of the
    vector [v] to [n]. Otherwise, nothing happens. In either case, the capacity
    of the vector is unchanged. This is a constant-time operation. *)
