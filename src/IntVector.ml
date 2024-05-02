@@ -31,7 +31,8 @@ let[@inline] capacity v =
   v.capacity
 
 (* [new_data_array capacity] allocates a new data array
-   whose capacity is [capacity]. *)
+   whose capacity is [capacity].
+   The array is not initialized. *)
 
 let[@inline] new_data_array capacity =
   A.create Int C_layout capacity
