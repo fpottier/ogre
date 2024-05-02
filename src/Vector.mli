@@ -1,91 +1,90 @@
-(**An integer vector holds a sequence of integer values. The length of the
-   vector is the length of this sequence. The capacity of the vector is at
-   least equal to its length, and can be greater than its length. *)
-type vector
+(**A vector holds a sequence of values. The length of the vector is the
+   length of this sequence. The capacity of the vector is at least equal
+   to its length, and can be greater than its length. *)
+type 'a vector
 
-type element = int
 type length = int
 type capacity = int
 type index = int
 
 (***[length v] is the (logical) length of the vector [v]. *)
-val length : vector -> length
+val length : 'a vector -> length
 
 (**[s_empty v] is equivalent to [length v = 0]. *)
-val is_empty : vector -> bool
+val is_empty : 'a vector -> bool
 
 (**[capacity v] is the (physical) capacity of the vector [v].
    It is greater than or equal to [length v]. *)
-val capacity : vector -> capacity
+val capacity : 'a vector -> capacity
 
 (**[make capacity default] creates a new vector of length 0 and capacity
    [capacity]. The [default] element is used to fill empty slots when the
    vector is created or enlarged. *)
-val make : capacity -> element -> vector
+val make : capacity -> 'a -> 'a vector
 
 (**[create default] creates a new vector of length 0 and capacity 0.
    It is equivalent to [make 0 default]. *)
-val create : element -> vector
+val create : 'a -> 'a vector
 
 (**[init n default f] creates a new vector of length and capacity [n]
    and initializes it by storing the value [f i] at each index [i].
    The [default] element is used to fill empty slots when the vector
    is enlarged. *)
-val init : length -> element -> (index -> element) -> vector
+val init : length -> 'a -> (index -> 'a) -> 'a vector
 
 (**[copy v] creates a new vector of length and capacity [length v]
    and initializes it with a copy of the data stored in [v]. *)
-val copy : vector -> vector
+val copy : 'a vector -> 'a vector
 
 (**[get v i] fetches the element at index [i] in vector [v].
    [i] must be comprised in the semi-open interval of 0 to [length v]. *)
-val get : vector -> index -> element
+val get : 'a vector -> index -> 'a
 
 (**[set v i x] overwrites the element at index [i] in vector [v] with the
    value [x]. [i] must be comprised in the semi-open interval of 0 to
    [length v]. *)
-val set : vector -> index -> element -> unit
+val set : 'a vector -> index -> 'a -> unit
 
 (**[push v x] appends the element [x] at the end of the vector [v],
    that is, at offset [length v]. If necessary, the capacity of the
    vector is increased. *)
-val push : vector -> element -> unit
+val push : 'a vector -> 'a -> unit
 
 (**[pop_opt v] removes and returns the last element of the vector [v].
    If the vector is empty, [None] is returned. *)
-val pop_opt : vector -> element option
+val pop_opt : 'a vector -> 'a option
 
 (**[pop v] removes and returns the last element of the vector [v].
    The vector must be nonempty. *)
-val pop : vector -> element
+val pop : 'a vector -> 'a
 
 (**If [n] is less than [length v], then [truncate v n] sets the length of the
    vector [v] to [n]. Otherwise, nothing happens. In either case, the capacity
    of the vector is unchanged. This is a constant-time operation. *)
-val truncate : vector -> length -> unit
+val truncate : 'a vector -> length -> unit
 
 (**[clear v] is equivalent to [truncate 0 v]. The length of the vector becomes
    zero; its capacity remains unchanged. *)
-val clear : vector -> unit
+val clear : 'a vector -> unit
 
 (**[reset v] sets both the length and the capacity of the vector [v] to zero. *)
-val reset : vector -> unit
+val reset : 'a vector -> unit
 
 (**[ensure_capacity v c] ensures that the capacity of the vector [v]
    is at least [c]. *)
-val ensure_capacity : vector -> capacity -> unit
+val ensure_capacity : 'a vector -> capacity -> unit
 
 (**[ensure_capacity v delta] ensures that the capacity of the vector [v] is at
    least [length v + delta]. The increment [delta] must be nonnegative. *)
-val ensure_extra_capacity : vector -> capacity -> unit
+val ensure_extra_capacity : 'a vector -> capacity -> unit
 
 (**[fit_capacity v] ensures that the capacity of the vector [v] matches
    its length. If necessary, the capacity of the vector is decreased. *)
-val fit_capacity : vector -> unit
+val fit_capacity : 'a vector -> unit
 
 (**[set_capacity v c] ensures that the capacity of the vector [v] is exactly
    [c]. If [c] is less than [length v], then the vector is truncated: that is,
    some elements are lost. Otherwise, the elements of the vector are
    preserved, and the capacity of the vector is decreased or increased as
    necessary. *)
-val set_capacity : vector -> capacity -> unit
+val set_capacity : 'a vector -> capacity -> unit

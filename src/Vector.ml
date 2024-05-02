@@ -1,15 +1,14 @@
 module A = Array
 
-type vector = {
+type 'a vector = {
   (* The value that is used to initialize empty slots. *)
-  default          : int;
+  default          : 'a;
   (* The logical length of the vector. *)
   mutable length   : int;
   (* The data array. *)
-  mutable data     : int A.t;
+  mutable data     : 'a A.t;
 }
 
-type element = int
 type length = int
 type capacity = int
 type index = int
