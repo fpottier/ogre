@@ -4,6 +4,7 @@ module type STRUCTURE = sig
   val hash : ('a -> int) -> 'a t -> int
   val equal : ('a -> 'a -> bool) -> 'a t -> 'a t -> bool
   val iter  : ('a -> unit) -> 'a t -> unit
+  val map   : ('a -> 'b) -> 'a t -> 'b t
 end
 
 module Make (Structure : STRUCTURE) () : sig

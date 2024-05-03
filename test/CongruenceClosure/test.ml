@@ -32,6 +32,13 @@ module Structure = struct
     | Pair (a, b) ->
         iter a; iter b
 
+  let map map s =
+    match s with
+    | None ->
+        None
+    | Pair (a, b) ->
+        Pair (map a, map b)
+
 end
 
 module R = struct
