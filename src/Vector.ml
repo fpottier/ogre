@@ -64,6 +64,10 @@ let copy v =
   let data = sub data 0 length in
   { default; length; data }
 
+let elements v =
+  let { length; data; _ } = v in
+  sub data 0 length
+
 let[@inline] validate v i =
    assert (0 <= i && i < v.length)
 

@@ -36,6 +36,10 @@ val init : length -> 'a -> (index -> 'a) -> 'a vector
    and initializes it with a copy of the data stored in [v]. *)
 val copy : 'a vector -> 'a vector
 
+(**[elements v] creates a new array of [length v] whose elements are the
+   elements of the vector [v]. The vector [v] is unaffected. *)
+val elements : 'a vector -> 'a array
+
 (**[get v i] fetches the element at index [i] in vector [v].
    [i] must be comprised in the semi-open interval of 0 to [length v]. *)
 val get : 'a vector -> index -> 'a
