@@ -133,11 +133,15 @@ let[@inline] fresh () : point =
 
 (* TODO [Structure.none] means "no structure",
         which is not the same as "known structure, with arity 0". *)
+(* TODO [s] must be canonical, or we must make it canonical *)
 let fresh' (s : structure) : point =
   assert (s <> Structure.none);
+  (* There is no way of querying the hash set with the structure [s].
+     To do so, we must first create a point [x] with structure [s].
+     Then, we can query the hash set about [x]. *)
   let x = U.fresh() in
   S.push s;
-  (* Use the hash set to determine whether a point with the desired
+  (* Query the hash set to determine whether a point with the same
      structure already exists. *)
   match H.find x with
   | x' ->
