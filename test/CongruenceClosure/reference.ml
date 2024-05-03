@@ -25,6 +25,9 @@ module Make (Structure : STRUCTURE) () = struct
   let fresh' _ =
     ()
 
+  let merge () () =
+    ()
+
   let check () =
     ()
 

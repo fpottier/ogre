@@ -80,6 +80,9 @@ let () =
   let spec = structure ^> point in
   declare "fresh'" spec R.fresh' C.fresh';
 
+  let spec = point ^> point ^> unit in
+  declare "merge" spec R.merge C.merge;
+
   let spec = unit ^> unit in
   declare "check" spec R.check C.check;
 

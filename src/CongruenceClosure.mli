@@ -17,6 +17,8 @@ module Make (Structure : STRUCTURE) () : sig
   val fresh : unit -> point
   val fresh' : structure -> point
 
+  val merge : point -> point -> unit
+
   val check : unit -> unit
 
 end
