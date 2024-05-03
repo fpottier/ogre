@@ -172,4 +172,7 @@ let union (x : point) (y : point) : point =
     set_parent y x
   end
 
+module Vector =
+  IntVector
+
 end

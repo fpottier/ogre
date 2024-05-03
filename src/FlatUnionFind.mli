@@ -1,3 +1,5 @@
+open MonoVector
+
 (**This module offers a union-find data structure based on disjoint set
    forests, with path compression and linking by rank. The data structure
    is stored in a flat integer vector. *)
@@ -51,8 +53,10 @@ module Make () : sig
      and [y]. In either case, after the call, [equiv x y] is true.
 
      [union x y] returns a point [z] such that [equiv x z] and [equiv y z]
-     and [is_representative z] are true. The point [z] is either [x] or
-     [y]. *)
+     and [is_representative z] are true. *)
   val union : point -> point -> point
+
+  (**The submodule [Vector] offers vectors that contain points. *)
+  module Vector : VECTOR with type element = point
 
 end
