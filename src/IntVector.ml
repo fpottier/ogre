@@ -1,8 +1,10 @@
 open Bigarray
 module A = Array1
 
-(* A vector is implemented using a bigarray, so its content is not scanned
-   by the OCaml garbage collector. *)
+(* A vector is implemented using a bigarray. In terms of performance, this
+   offers two potential advantages over a normal array : 1- the content of the
+   vector is not scanned by the GC; and 2- writing the vector does not go
+   through the GC's "write barrier". *)
 
 type vector = {
   (* The logical length of the vector. *)
