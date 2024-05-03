@@ -80,6 +80,12 @@ let copy v =
   let data = sub data 0 length in
   { length; capacity; data }
 
+let elements v =
+  let { length; data; _ } = v in
+  Array.init length (fun i -> A.get data i)
+    (* There does not seem to be a more efficient way of copying a slice of
+       a bigarray into a new ordinary array. *)
+
 let[@inline] validate v i =
    assert (0 <= i && i < v.length)
 
