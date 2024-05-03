@@ -116,8 +116,16 @@ module Pending = struct
   let pending =
     U.Vector.create()
 
+  let[@inline] length () =
+    U.Vector.length pending
+
   let[@inline] push (x : point) =
     U.Vector.push pending x
+
+  let[@inline] elements () : point array =
+    let xs = U.Vector.elements pending in
+    U.Vector.clear pending;
+    xs
 
 end
 
@@ -185,4 +193,57 @@ let merge (x1 : point) (x2 : point) =
 
 (* -------------------------------------------------------------------------- *)
 
-end
+(* [canonicalize] *)
+
+let canonicalize (x : point) : point =
+  let s = S.get x in
+  let s = Structure.map U.find s in
+  fresh' s
+
+(* -------------------------------------------------------------------------- *)
+
+(* [repair] *)
+
+let repair (_x : point) : unit =
+  (* TODO what do we do if [x] is not canonical?
+          repair its representative? or skip it?
+          either choice should be correct...
+          when two classes are merged, the surviving representative
+          is placed into the worklist. *)
+  ()
+
+(* -------------------------------------------------------------------------- *)
+
+(* [rebuild] *)
+
+let by_index (x1 : point) (x2 : point) =
+  Int.compare (index x1) (index x2)
+
+let rebuild () =
+  while Pending.length() > 0 do
+    (* Grab the current content of the worklist, emptying it. *)
+    let xs = Pending.elements() in
+    (* Map each point to its representative. *)
+    ArrayExtra.transform U.find xs;
+    (* Sort the points by index, so older points are processed first and
+       younger points are processed last. This should allow us to proceed in a
+       rough bottom-up manner, which is good, as it should lead to reduced
+       total work. Naturally, this is only a heuristic; because the graph can
+       be cyclic, we cannot expect to work in a perfect bottom-up manner, and
+       because points can be merged by the union-find algorithm, the age of a
+       point is not necessarily a good measure of the age of its equivalence
+       class. *)
+    Array.sort by_index xs;
+    (* Because the array is now sorted, it is easy to detect and eliminate
+       duplicate elements. This step is crucial, as it allows us to avoid
+       repeated work. *)
+    let n = ArrayExtra.compress U.equal xs in
+    (* Now, repair each element in turn. *)
+    for i = 0 to n - 1 do
+      repair xs.(i)
+    done
+  done
+
+(* -------------------------------------------------------------------------- *)
+
+end (* Make *)
