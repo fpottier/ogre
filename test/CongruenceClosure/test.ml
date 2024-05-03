@@ -41,6 +41,19 @@ module Structure = struct
 
 end
 
+(* -------------------------------------------------------------------------- *)
+
+(* Because the candidate implementation has mutable internal state,
+   it must created afresh in every test run. To do this, we wrap
+   all of our initialization code in a function, which we pass to
+   Monolith as the [prologue] function. *)
+
+module Prologue () = struct
+
+(* -------------------------------------------------------------------------- *)
+
+(* The reference implementation and the candidate implementation. *)
+
 module R = struct
   include Reference.Make(Structure)()
   let pair s1 s2 = Structure.Pair (s1, s2)
@@ -90,8 +103,16 @@ let () =
 
 (* -------------------------------------------------------------------------- *)
 
+end (* Prologue *)
+
+let prologue () =
+  let module P = Prologue () in
+  ()
+
+(* -------------------------------------------------------------------------- *)
+
 (* Start the engine! *)
 
 let () =
   let fuel = 128 in
-  main fuel
+  main ~prologue fuel
