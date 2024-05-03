@@ -1,3 +1,6 @@
+(* Loosely inspired by Willsey et al.'s
+   pseudo-code (POPL 2021, Figure 4). *)
+
 module type STRUCTURE = sig
   type 'a t
   val none  : 'a t
@@ -107,14 +110,15 @@ module Parent = struct
 
 end
 
-(* TODO
 module Pending = struct
 
   let pending =
-    IntVector.create()
+    U.Vector.create()
+
+  let[@inline] push (x : point) =
+    U.Vector.push pending x
 
 end
- *)
 
 let check () =
   (* TODO check consistency of the data structures *)
@@ -124,6 +128,8 @@ let check () =
   ()
 
 (* -------------------------------------------------------------------------- *)
+
+(* The [fresh] functions correspond to [add] in Willsey et al.'s pseudo-code. *)
 
 let[@inline] fresh () : point =
   let x = U.fresh() in
@@ -161,6 +167,20 @@ let fresh' (s : structure) : point =
       Structure.iter (fun (child : point) -> Parent.add child x) s;
         (* TODO deduplicate if a child occurs several times? *)
       x
+
+(* -------------------------------------------------------------------------- *)
+
+(* [merge] in Willsey et al.'s pseudo-code. *)
+
+let merge (x1 : point) (x2 : point) =
+  if not (U.equiv x1 x2) then begin
+    let x = U.union x1 x2 in
+    (* TODO understand whether this union breaks the invariant of the
+            hash set *)
+    (* TODO should we immediately move the parent list of the defunct
+            class to the surviving class? *)
+    Pending.push x
+  end
 
 (* -------------------------------------------------------------------------- *)
 
