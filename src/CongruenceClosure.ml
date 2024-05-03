@@ -90,6 +90,9 @@ module Parent = struct
   let parent =
     Vector.create []
 
+  let[@inline] length () =
+    Vector.length parent
+
   let[@inline] push () =
     Vector.push parent []
 
@@ -117,6 +120,7 @@ let check () =
   (* TODO check consistency of the data structures *)
   let n = U.population() in
   assert (S.length() = n);
+  assert (Parent.length() = n);
   ()
 
 (* -------------------------------------------------------------------------- *)
