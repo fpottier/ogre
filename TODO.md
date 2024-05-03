@@ -35,4 +35,7 @@
 * Do we really need `if debug then assert`? (If so, explain why, and use it
   consistently.)
 
+* Should we compile with `-unsafe` in release mode?
+  Or use `unsafe_{get,set}` in selected places?
+
 * Avoid code duplication between `Vector` and `IntVector`?
