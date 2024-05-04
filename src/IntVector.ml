@@ -153,10 +153,8 @@ let set_capacity v new_capacity =
   else if new_capacity > capacity v then
     set_higher_capacity v new_capacity
 
-(* Big arrays apparently have no maximum size, so, in [next_capacity],
-   there is no need to impose a maximum size. We jump to size at least 8
-   in all situations; we grow by a factor of 2 under a certain threshold,
-   and by a factor of 3/2 beyond this threshold. *)
+(* We jump to size at least 8 in all situations; we grow by a factor of 2
+   under a certain threshold, and by a factor of 3/2 beyond this threshold. *)
 
 let[@inline] next_capacity capacity =
   max 8 (

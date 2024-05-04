@@ -132,11 +132,8 @@ let set_capacity v new_capacity =
   else if new_capacity > capacity v then
     set_higher_capacity v new_capacity
 
-(* We jump to size at least 8 in all situations; we grow by a factor
-   of 2 under a certain threshold, and by a factor of 3/2 beyond this
-   threshold. *)
-
-(* TODO take [max_array_size] into account *)
+(* We jump to size at least 8 in all situations; we grow by a factor of 2
+   under a certain threshold, and by a factor of 3/2 beyond this threshold. *)
 
 let[@inline] next_capacity capacity =
   max 8 (
