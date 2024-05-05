@@ -159,7 +159,8 @@ module Parent = struct
   let[@inline] transfer (x : point) (y : point) =
     assert (not (U.is_representative x));
     assert (U.is_representative y);
-    set y (get x @ get y)
+    set y (get x @ get y);
+    set x []
 
 end
 
