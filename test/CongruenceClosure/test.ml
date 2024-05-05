@@ -1,52 +1,5 @@
 open Monolith
-
-module Structure = struct
-
-  type 'a t =
-  | Null
-  | Pair of 'a * 'a
-
-  let null = Null
-
-  let nonnull s =
-    match s with
-    | Null ->
-        false
-    | _ ->
-        true
-
-  let hash hash s =
-    match s with
-    | Null ->
-        0
-    | Pair (a1, a2) ->
-        Hashtbl.hash (hash a1, hash a2)
-
-  let equal equal s1 s2 =
-    match s1, s2 with
-    | Null, Null ->
-        true
-    | Pair (a1, b1), Pair (a2, b2) ->
-        equal a1 a2 && equal b1 b2
-    | Null, Pair _
-    | Pair _, Null ->
-        false
-
-  let iter iter s =
-    match s with
-    | Null ->
-        ()
-    | Pair (a, b) ->
-        iter a; iter b
-
-  let map map s =
-    match s with
-    | Null ->
-        Null
-    | Pair (a, b) ->
-        Pair (map a, map b)
-
-end
+module Structure = Testlib.DummyStructure
 
 (* -------------------------------------------------------------------------- *)
 
@@ -59,17 +12,23 @@ module Prologue () = struct
 
 (* -------------------------------------------------------------------------- *)
 
+(* Print reproduction instructions. *)
+
+let line c =
+  dprintf "          %s;;\n" c
+
+let () =
+  line "module S = Testlib.DummyStructure";
+  line "open Ogre.CongruenceClosure.Make(S)()";
+  line "open S"
+
+(* -------------------------------------------------------------------------- *)
+
 (* The reference implementation and the candidate implementation. *)
 
-module R = struct
-  include Reference
-  let pair s1 s2 = Structure.Pair (s1, s2)
-end
+module R = Reference
 
-module C = struct
-  include Ogre.CongruenceClosure.Make(Structure)()
-  let pair s1 s2 = Structure.Pair (s1, s2)
-end
+module C = Ogre.CongruenceClosure.Make(Structure)()
 
 (* -------------------------------------------------------------------------- *)
 
@@ -92,7 +51,7 @@ let structure =
 let () =
 
   let spec = point ^> point ^> structure in
-  declare "pair" spec R.pair C.pair;
+  declare "pair" spec Structure.pair Structure.pair;
 
   let spec = unit ^> point in
   declare "fresh" spec R.fresh C.fresh;

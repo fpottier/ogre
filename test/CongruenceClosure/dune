@@ -1,4 +1,4 @@
 (executable
   (name test)
-  (libraries ogre monolith)
+  (libraries ogre testlib monolith)
 )
