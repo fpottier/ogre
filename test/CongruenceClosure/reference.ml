@@ -16,5 +16,8 @@ let fresh' _ =
 let merge () () =
   ()
 
+let stabilize () =
+  ()
+
 let check () =
   ()

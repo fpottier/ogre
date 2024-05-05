@@ -104,6 +104,9 @@ let () =
   declare "merge" spec R.merge C.merge;
 
   let spec = unit ^> unit in
+  declare "stabilize" spec R.stabilize C.stabilize;
+
+  let spec = unit ^> unit in
   declare "check" spec R.check C.check;
 
   ()

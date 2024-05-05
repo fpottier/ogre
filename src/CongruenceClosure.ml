@@ -1,13 +1,15 @@
-(* Loosely inspired by Willsey et al.'s
-   pseudo-code (POPL 2021, Figure 4). *)
-(* Their [enode] is a structure,
-   and their [eclass] or [eclass_id] or [id] is a point. *)
-(* Their [hashcons] is a map of structures to points,
-   whereas our hash set is just a set of points
-   (where each point is implicitly indexed by its structure). *)
-(* Their [eclass.parents] is a map of structures to points;
-   it is not clear whether/how the parent maps are combined
-   when two classes are merged.  *)
+(* This module offers an implementation of Downey, Sethi and Tarjan's
+   congruence closure algorithm (1980), hereafter referred to as DST. *)
+
+(* Variations: *)
+(* no restriction to arity 2 *)
+(* optimized creation of fresh points with structure *)
+(* we let the union-find algorithm choose which class disappears *)
+(* deduplication of parent lists *)
+(* deduplication of structures within an equivalence class *)
+
+(* TODO [Structure.null] means "no structure",
+        which is not the same as "known structure, with arity 0". *)
 
 module type STRUCTURE = sig
   type 'a t
@@ -61,8 +63,10 @@ module S = struct
   let[@inline] get (x : point) : structure =
     Vector.get structure (index x)
 
+(* TODO
   let[@inline] has_structure (x : point) : bool =
     Structure.nonnull (get x)
+ *)
 
   let[@inline] set (x : point) (s : structure) =
     Vector.set structure (index x) s
@@ -70,7 +74,7 @@ module S = struct
   let canonicalize (x : point) =
     let s = get x in
     let s' = canonicalize s in
-    assert (s' <> s);
+    assert (s' <> s); (* TODO explain *)
     set x s'
 
   let[@inline] push (s : structure) =
@@ -81,10 +85,9 @@ module S = struct
 
 end
 
-(* The functions [V.hash] and [V.equal] do *not* use [U.find], so the notion
-   of hashing and equivalence used by the hash set are not affected by unions.
-   This is a key property: the invariants of the hash set could otherwise be
-   broken (e.g., the set might suddenly contain two equivalent elements). *)
+(* The functions [V.hash] and [V.equal] do not use [U.find], so the notion of
+   hashing and equivalence used by the hash set are not affected by unions.
+   This implies that [U.union] does not break the hash set's invariants. *)
 
 module V = struct
 
@@ -101,8 +104,7 @@ end
 
 (* Distinct points in an equivalence class may carry distinct structure.
    This is how we record that a single equivalence class can be associated
-   with several different structures. We cannot forget about these points,
-   even though most of them are not canonical.
+   with several different structures.
 
    Every point that carries some structure is entered in the hash set. So
    we cannot expect the hash set to contain canonical points only, and we
@@ -115,36 +117,26 @@ module H = struct
   let h : set =
     create()
 
+  (* can raise [Not_found] *)
   let[@inline] find (x : point) : point =
     find h x
-
-  let[@inline] add (x : point) : bool =
-    add h x
 
   let[@inline] add_absent (x : point) : unit =
     add_absent h x
 
-  let[@inline] remove (x : point) : unit =
-    let was_present = remove h x in
-    assert (was_present)
+  let[@inline] remove (x : point) : bool =
+    remove h x
 
 end
 
-(* TODO not clear whether the parent table maps points to parents
-        or representative points (classes) to parents.
-        - In the former case, how do we find all parents of a class?
-          (Do we need to?)
-        - In the latter case, must merge parent lists when classes are merged. *)
-
-(* TODO also not clear whether the waiting queue [pending] is a list of
-        points or a list of classes. We want it to be a list of classes
-        (to eliminate duplicate work), but perhaps we need to do some
-        work per-point? e.g., for each point that is no longer canonical,
-        the parents must be repaired *)
+(* The parent list of the point [x], where [x] is a representative point,
+   lists all points whose structure includes a point in the equivalence class
+   of [x]. *)
 
 module Parent = struct
 
-  (* TODO what list data structure for parent lists? *)
+  (* TODO what list data structure for parent lists?
+          avoid costly concatenation *)
 
   let parent =
     Vector.create []
@@ -164,23 +156,64 @@ module Parent = struct
   let[@inline] add (x : point) (parent : point) =
     set x (parent :: get x)
 
+  let[@inline] transfer (x : point) (y : point) =
+    assert (not (U.is_representative x));
+    assert (U.is_representative y);
+    set y (get x @ get y)
+
 end
+
+(* The waiting queue [pending] contains points (not equivalence classes).
+
+   We maintain the following invariant: for every point [x], if [x] has some
+   structure, then either [x] or some equivalent point is the hash set (i.e.,
+   [H.find x] succeeds), or [x] is in [pending].
+
+   We maintain the invariant that no point appears twice in [pending].
+
+   The order in which points appear in [pending] is irrelevant and does not
+   influence the algorithm in a significant way. *)
 
 module Pending = struct
 
   let pending =
     U.Vector.create()
 
-  let[@inline] length () =
-    U.Vector.length pending
+  let[@inline] is_empty () =
+    U.Vector.is_empty pending
 
-  let[@inline] push (x : point) =
+  let[@inline] insert (x : point) =
     U.Vector.push pending x
 
-  let[@inline] elements () : point array =
-    let xs = U.Vector.elements pending in
-    U.Vector.clear pending;
-    xs
+  let[@inline] iter_and_clear f =
+    U.Vector.iter f pending;
+    U.Vector.clear pending
+
+  let mem (x : point) : bool =
+    try
+      let (_ : int) = U.Vector.find (U.equal x) pending in
+      true
+    with Not_found ->
+      false
+
+end
+
+(* The waiting queue [combine] contains equations. *)
+
+module Combine = struct
+
+  let combine =
+    Vector.create (U.dummy, U.dummy)
+
+  let[@inline] is_empty () =
+    Vector.is_empty combine
+
+  let[@inline] insert (equation : point * point) =
+    Vector.push combine equation
+
+  let[@inline] iter_and_clear f =
+    Vector.iter f combine;
+    Vector.clear combine
 
 end
 
@@ -195,7 +228,7 @@ let check () =
 
 (* -------------------------------------------------------------------------- *)
 
-(* The [fresh] functions correspond to [add] in Willsey et al.'s pseudo-code. *)
+(* Creating new points. *)
 
 let[@inline] fresh () : point =
   let x = U.fresh() in
@@ -203,11 +236,20 @@ let[@inline] fresh () : point =
   Parent.push();
   x
 
-(* TODO [Structure.none] means "no structure",
-        which is not the same as "known structure, with arity 0". *)
-(* TODO [s] must be canonical, or we must make it canonical *)
+(* Invoking [fresh' s] is permitted only if [pending] is empty. This
+   guarantees that the hash set is complete: every point that has some
+   structure is in the hash set. This guarantees that if a point with
+   the desired structure already exists, then it is found. *)
+
+(* Instead of querying the hash set now and avoiding the construction
+   of a new point when an equivalent point already exists, we could
+   systematically create a new point and insert it into [pending].
+   This is what DST do. *)
+
 let fresh' (s : structure) : point =
   assert (Structure.nonnull s);
+  assert (Pending.is_empty());
+  let s = canonicalize s in
   (* There is no way of querying the hash set with the structure [s].
      To do so, we must first create a point [x] with structure [s].
      Then, we can query the hash set about [x]. *)
@@ -236,96 +278,88 @@ let fresh' (s : structure) : point =
 
 (* -------------------------------------------------------------------------- *)
 
-(* [merge] in Willsey et al.'s pseudo-code. *)
+(* When two equivalence classes are merged, DST stipulates that the victim
+   must be the equivalence class that has fewer predecessors (parents). We
+   adopt a different strategy and let the union-find algorithm decide which
+   of the two classes is the victim and which is the survivor. *)
 
-let merge (x1 : point) (x2 : point) =
-  if not (U.equiv x1 x2) then begin
-    let x = U.union x1 x2 in
-    (* TODO understand whether this union breaks the invariant of the
-            hash set *)
-    (* TODO should we immediately move the parent list of the defunct
-            class to the surviving class? *)
-    Pending.push x
-  end
+(* The worst-case runtime complexity remains correct. Regardless of which
+   strategy the union-find algorithm uses (e.g., union-by-rank or
+   union-by-size), for every point [x], the value of [U.find x] changes at
+   most O(log n) times. So, assuming that the maximum arity is [k], for
+   every point [x], the canonical structure of this point changes at most
+   O(klog n) times. This is the number of times where [x] must be taken out
+   of the hash set and re-inserted into [pending]. *)
 
-(* -------------------------------------------------------------------------- *)
+(* In DST, the identity of the victim is decided ahead of time, so the parents
+   of the victim can be taken out of the hash set before [union] is called. In
+   our approach, [union] must be called first; then, the victim is identified,
+   and its parents can be taken out of the hash set. This is safe, because
+   [union] does not break the hash set (see module [V] above). *)
 
-(* [canonicalize] *)
+(* [process_pending] is the first inner loop in DST (page 4). It processes
+   every point in [pending], thereby ensuring that [pending] is empty. It
+   inserts new equations in [combine]. *)
 
-(* TODO
-let canonicalize (x : point) : point =
-  let s = S.get x in
-  let s = canonicalize_structure s in
-  fresh' s
- *)
+let process_pending () =
+  (* Process every point [x] in [pending]. *)
+  Pending.iter_and_clear begin fun x ->
+    S.canonicalize x;
+    (* TODO replace [H.find;H.add_absent] with a single call *)
+    match H.find x with
+    | exception Not_found ->
+        (* The point [x] is not in the hash set. Add it. *)
+        H.add_absent x
+    | y ->
+        (* Some point [y], whose structure is the same as the structure
+           of [x], is in the hash set. Schedule the equation [x = y] for
+           later processing. *)
+        assert (S.equal (S.get x) (S.get y));
+        Combine.insert (x, y)
+  end;
+  assert (Pending.is_empty())
 
-(* -------------------------------------------------------------------------- *)
+(* [process_combine] is the second inner loop in DST (page 4). It processes
+   every equation in [combine], thereby ensuring that [combine] is empty. It
+   inserts new points in [pending]. *)
 
-(* [repair] *)
-
-let repair (x : point) : unit =
-  (* TODO what do we do if [x] is not canonical?
-          repair its representative? or skip it?
-          either choice should be correct...
-          when two classes are merged, the surviving representative
-          is placed into the worklist. *)
-  let x = U.find x in
-  let parents = Parent.get x in
-
-  parents |> List.iter (fun p ->
-    (* [p] is a parent, so must have some structure. *)
-    assert (S.has_structure p);
-    (* Therefore, [p] must be in the hash set. *) (* TODO check this invariant *)
-    (* Remove it from the hash set. *)
-    H.remove p;
-    (* The structure of this point must be non-canonical. *)
-    (* Update its structure, in place. *)
-    S.canonicalize p;
-    (* Try to insert [p] again in the set. We may now discover
-       that a point with this structure is already in the set. *)
-    let was_inserted = H.add p in
-    if not was_inserted then begin
-      let p' = H.find p in
-      (* TODO can we avoid [add/find] sequence? *)
-      (* TODO should we merge [p] and [p'] here?
-              careful: we want [p'] to be the survivor *)
-      (* TODO then, do we want to deprive [p] of its structure, which is now redundant? *)
-      ignore p'
+let process_combine () =
+  (* Process every equation [x = y] in [combine]. *)
+  Combine.iter_and_clear begin fun (x, y) ->
+    let x, y = U.find x, U.find y in
+    if not (U.equal x y) then begin
+      (* The points [x] and [y] lie in two distinct equivalence classes,
+         which we must now merge. One of [x] and [y] will be the victim;
+         the other will be the survivor. *)
+      let survivor = U.union x y in
+      let victim = if U.is_representative x then y else x in
+      assert (not (U.is_representative victim));
+      (* The parents of the victim must now be taken out of the hash set,
+         if they appear in it, and inserted into [pending]. *)
+      Parent.get victim |> List.iter begin fun p ->
+        (* Note that [x] must *not* be canonicalized here. *)
+        let was_present = H.remove p in
+        (* If [p] was not in the hash set then it must be in [pending]
+           already. *)
+        assert (was_present || Pending.mem p); (* costly! *)
+        (* If [p] was in the hash set then it must be inserted
+           in [pending]. *)
+        if was_present then Pending.insert p
+      end;
+      (* The parents of the victim are now parents of the survivor. *)
+      Parent.transfer victim survivor
     end
-  );
+  end;
+  assert (Combine.is_empty())
 
-  ()
+let merge (x : point) (y : point) =
+  Combine.insert (x, y)
 
-(* -------------------------------------------------------------------------- *)
-
-(* [rebuild] *)
-
-let by_index (x1 : point) (x2 : point) =
-  Int.compare (index x1) (index x2)
-
-let rebuild () =
-  while Pending.length() > 0 do
-    (* Grab the current content of the worklist, emptying it. *)
-    let xs = Pending.elements() in
-    (* Map each point to its representative. *)
-    ArrayExtra.transform U.find xs;
-    (* Sort the points by index, so older points are processed first and
-       younger points are processed last. This should allow us to proceed in a
-       rough bottom-up manner, which is good, as it should lead to reduced
-       total work. Naturally, this is only a heuristic; because the graph can
-       be cyclic, we cannot expect to work in a perfect bottom-up manner, and
-       because points can be merged by the union-find algorithm, the age of a
-       point is not necessarily a good measure of the age of its equivalence
-       class. *)
-    Array.sort by_index xs;
-    (* Because the array is now sorted, it is easy to detect and eliminate
-       duplicate elements. This step is crucial, as it allows us to avoid
-       repeated work. *)
-    let n = ArrayExtra.compress U.equal xs in
-    (* Now, repair each element in turn. *)
-    for i = 0 to n - 1 do
-      repair xs.(i)
-    done
+let stabilize () =
+  assert (Pending.is_empty());
+  while not (Combine.is_empty()) do
+    process_combine();
+    process_pending();
   done
 
 (* -------------------------------------------------------------------------- *)
