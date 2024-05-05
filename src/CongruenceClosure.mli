@@ -1,10 +1,11 @@
 module type STRUCTURE = sig
   type 'a t
-  val none  : 'a t
-  val hash : ('a -> int) -> 'a t -> int
-  val equal : ('a -> 'a -> bool) -> 'a t -> 'a t -> bool
-  val iter  : ('a -> unit) -> 'a t -> unit
-  val map   : ('a -> 'b) -> 'a t -> 'b t
+  val null    : 'a t
+  val nonnull : 'a t -> bool
+  val hash    : ('a -> int) -> ('a t -> int)
+  val equal   : ('a -> 'a -> bool) -> ('a t -> 'a t -> bool)
+  val iter    : ('a -> unit) -> 'a t -> unit
+  val map     : ('a -> 'b) -> 'a t -> 'b t
 end
 
 module Make (Structure : STRUCTURE) () : sig

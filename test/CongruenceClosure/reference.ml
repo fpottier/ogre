@@ -4,31 +4,17 @@
    Thus, cannot test whether the candidate implementation
    is correct; we only test whether it crashes. *)
 
-module type STRUCTURE = sig
-  type 'a t
-  val none  : 'a t
-  val hash : ('a -> int) -> 'a t -> int
-  val equal : ('a -> 'a -> bool) -> 'a t -> 'a t -> bool
-end
+type point =
+  unit
 
-module Make (Structure : STRUCTURE) () = struct
+let fresh () =
+  ()
 
-  type point =
-    unit
+let fresh' _ =
+  ()
 
-  let none : point Structure.t =
-    Structure.none
+let merge () () =
+  ()
 
-  let fresh () =
-    ()
-
-  let fresh' _ =
-    ()
-
-  let merge () () =
-    ()
-
-  let check () =
-    ()
-
-end
+let check () =
+  ()

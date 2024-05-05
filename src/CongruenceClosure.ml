@@ -1,13 +1,22 @@
 (* Loosely inspired by Willsey et al.'s
    pseudo-code (POPL 2021, Figure 4). *)
+(* Their [enode] is a structure,
+   and their [eclass] or [eclass_id] or [id] is a point. *)
+(* Their [hashcons] is a map of structures to points,
+   whereas our hash set is just a set of points
+   (where each point is implicitly indexed by its structure). *)
+(* Their [eclass.parents] is a map of structures to points;
+   it is not clear whether/how the parent maps are combined
+   when two classes are merged.  *)
 
 module type STRUCTURE = sig
   type 'a t
-  val none  : 'a t
-  val hash  : ('a -> int) -> ('a t -> int)
-  val equal : ('a -> 'a -> bool) -> ('a t -> 'a t -> bool)
-  val iter  : ('a -> unit) -> 'a t -> unit
-  val map   : ('a -> 'b) -> 'a t -> 'b t
+  val null    : 'a t
+  val nonnull : 'a t -> bool
+  val hash    : ('a -> int) -> ('a t -> int)
+  val equal   : ('a -> 'a -> bool) -> ('a t -> 'a t -> bool)
+  val iter    : ('a -> unit) -> 'a t -> unit
+  val map     : ('a -> 'b) -> 'a t -> 'b t
 end
 
 module Make (Structure : STRUCTURE) () = struct
@@ -26,13 +35,19 @@ type index =
 let[@inline] index (x : point) : index =
   (x : point :> index)
 
+(* TODO there is no way of enumerating the inhabitants of a class
+        that carry some structure. Do we need this ability? *)
+
 type structure =
   point Structure.t
+
+let canonicalize (s : structure) : structure =
+  Structure.map U.find s
 
 module S = struct
 
   let structure =
-    Vector.create Structure.none
+    Vector.create Structure.null
 
   let[@inline] length () =
     Vector.length structure
@@ -46,10 +61,17 @@ module S = struct
   let[@inline] get (x : point) : structure =
     Vector.get structure (index x)
 
-(* TODO
+  let[@inline] has_structure (x : point) : bool =
+    Structure.nonnull (get x)
+
   let[@inline] set (x : point) (s : structure) =
     Vector.set structure (index x) s
- *)
+
+  let canonicalize (x : point) =
+    let s = get x in
+    let s' = canonicalize s in
+    assert (s' <> s);
+    set x s'
 
   let[@inline] push (s : structure) =
     Vector.push structure s
@@ -58,6 +80,11 @@ module S = struct
     Vector.drop structure
 
 end
+
+(* The functions [V.hash] and [V.equal] do *not* use [U.find], so the notion
+   of hashing and equivalence used by the hash set are not affected by unions.
+   This is a key property: the invariants of the hash set could otherwise be
+   broken (e.g., the set might suddenly contain two equivalent elements). *)
 
 module V = struct
 
@@ -72,6 +99,15 @@ module V = struct
 
 end
 
+(* Distinct points in an equivalence class may carry distinct structure.
+   This is how we record that a single equivalence class can be associated
+   with several different structures. We cannot forget about these points,
+   even though most of them are not canonical.
+
+   Every point that carries some structure is entered in the hash set. So
+   we cannot expect the hash set to contain canonical points only, and we
+   cannot expect [H.find] to produce a canonical point. *)
+
 module H = struct
 
   include FlatHashSet.Make(V)
@@ -82,10 +118,29 @@ module H = struct
   let[@inline] find (x : point) : point =
     find h x
 
+  let[@inline] add (x : point) : bool =
+    add h x
+
   let[@inline] add_absent (x : point) : unit =
     add_absent h x
 
+  let[@inline] remove (x : point) : unit =
+    let was_present = remove h x in
+    assert (was_present)
+
 end
+
+(* TODO not clear whether the parent table maps points to parents
+        or representative points (classes) to parents.
+        - In the former case, how do we find all parents of a class?
+          (Do we need to?)
+        - In the latter case, must merge parent lists when classes are merged. *)
+
+(* TODO also not clear whether the waiting queue [pending] is a list of
+        points or a list of classes. We want it to be a list of classes
+        (to eliminate duplicate work), but perhaps we need to do some
+        work per-point? e.g., for each point that is no longer canonical,
+        the parents must be repaired *)
 
 module Parent = struct
 
@@ -134,6 +189,8 @@ let check () =
   let n = U.population() in
   assert (S.length() = n);
   assert (Parent.length() = n);
+  (* TODO invariant? every point that has some structure
+          is in the hash set *)
   ()
 
 (* -------------------------------------------------------------------------- *)
@@ -142,7 +199,7 @@ let check () =
 
 let[@inline] fresh () : point =
   let x = U.fresh() in
-  S.push Structure.none;
+  S.push Structure.null;
   Parent.push();
   x
 
@@ -150,7 +207,7 @@ let[@inline] fresh () : point =
         which is not the same as "known structure, with arity 0". *)
 (* TODO [s] must be canonical, or we must make it canonical *)
 let fresh' (s : structure) : point =
-  assert (s <> Structure.none);
+  assert (Structure.nonnull s);
   (* There is no way of querying the hash set with the structure [s].
      To do so, we must first create a point [x] with structure [s].
      Then, we can query the hash set about [x]. *)
@@ -195,21 +252,48 @@ let merge (x1 : point) (x2 : point) =
 
 (* [canonicalize] *)
 
+(* TODO
 let canonicalize (x : point) : point =
   let s = S.get x in
-  let s = Structure.map U.find s in
+  let s = canonicalize_structure s in
   fresh' s
+ *)
 
 (* -------------------------------------------------------------------------- *)
 
 (* [repair] *)
 
-let repair (_x : point) : unit =
+let repair (x : point) : unit =
   (* TODO what do we do if [x] is not canonical?
           repair its representative? or skip it?
           either choice should be correct...
           when two classes are merged, the surviving representative
           is placed into the worklist. *)
+  let x = U.find x in
+  let parents = Parent.get x in
+
+  parents |> List.iter (fun p ->
+    (* [p] is a parent, so must have some structure. *)
+    assert (S.has_structure p);
+    (* Therefore, [p] must be in the hash set. *) (* TODO check this invariant *)
+    (* Remove it from the hash set. *)
+    H.remove p;
+    (* The structure of this point must be non-canonical. *)
+    (* Update its structure, in place. *)
+    S.canonicalize p;
+    (* Try to insert [p] again in the set. We may now discover
+       that a point with this structure is already in the set. *)
+    let was_inserted = H.add p in
+    if not was_inserted then begin
+      let p' = H.find p in
+      (* TODO can we avoid [add/find] sequence? *)
+      (* TODO should we merge [p] and [p'] here?
+              careful: we want [p'] to be the survivor *)
+      (* TODO then, do we want to deprive [p] of its structure, which is now redundant? *)
+      ignore p'
+    end
+  );
+
   ()
 
 (* -------------------------------------------------------------------------- *)

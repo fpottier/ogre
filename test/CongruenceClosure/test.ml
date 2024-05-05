@@ -3,39 +3,46 @@ open Monolith
 module Structure = struct
 
   type 'a t =
-  | None
+  | Null
   | Pair of 'a * 'a
 
-  let none = None
+  let null = Null
+
+  let nonnull s =
+    match s with
+    | Null ->
+        false
+    | _ ->
+        true
 
   let hash hash s =
     match s with
-    | None ->
+    | Null ->
         0
     | Pair (a1, a2) ->
         Hashtbl.hash (hash a1, hash a2)
 
   let equal equal s1 s2 =
     match s1, s2 with
-    | None, None ->
+    | Null, Null ->
         true
     | Pair (a1, b1), Pair (a2, b2) ->
         equal a1 a2 && equal b1 b2
-    | None, Pair _
-    | Pair _, None ->
+    | Null, Pair _
+    | Pair _, Null ->
         false
 
   let iter iter s =
     match s with
-    | None ->
+    | Null ->
         ()
     | Pair (a, b) ->
         iter a; iter b
 
   let map map s =
     match s with
-    | None ->
-        None
+    | Null ->
+        Null
     | Pair (a, b) ->
         Pair (map a, map b)
 
@@ -55,7 +62,7 @@ module Prologue () = struct
 (* The reference implementation and the candidate implementation. *)
 
 module R = struct
-  include Reference.Make(Structure)()
+  include Reference
   let pair s1 s2 = Structure.Pair (s1, s2)
 end
 
@@ -72,7 +79,7 @@ let point =
   declare_abstract_type ()
 
 (* The type [point Structure.t] is also declared to Monolith
-   as an abstract type. Its constructors, except [none],
+   as an abstract type. Its constructors, except [null],
    are presented to Monolith as operations. *)
 
 let structure =
