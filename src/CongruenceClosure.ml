@@ -365,4 +365,26 @@ let stabilize () =
 
 (* -------------------------------------------------------------------------- *)
 
+(* Build [check] into the public functions. *)
+
+let fresh () =
+  let x = fresh() in
+  check();
+  x
+
+let fresh' s =
+  let x = fresh' s in
+  check();
+  x
+
+let merge x y =
+  merge x y;
+  check()
+
+let stabilize() =
+  stabilize();
+  check()
+
+(* -------------------------------------------------------------------------- *)
+
 end (* Make *)

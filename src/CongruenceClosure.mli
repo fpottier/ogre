@@ -21,6 +21,4 @@ module Make (Structure : STRUCTURE) () : sig
   val merge : point -> point -> unit
   val stabilize : unit -> unit
 
-  val check : unit -> unit
-
 end

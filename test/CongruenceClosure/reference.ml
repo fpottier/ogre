@@ -18,6 +18,3 @@ let merge () () =
 
 let stabilize () =
   ()
-
-let check () =
-  ()
