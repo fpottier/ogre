@@ -25,8 +25,6 @@
 * Benchmarks: accept command line parameters. Accept a "dry run" option,
   and print statistics in that mode.
 
-* Benchmark `int array` versus bigarrays.
-
 * How can we avoid indirections caused by layers of abstraction?
 
 * Define `RawVector` as a vector that does not keep track of its length
@@ -39,3 +37,10 @@
   Or use `unsafe_{get,set}` in selected places?
 
 * Avoid code duplication between `Vector` and `IntVector`?
+
+* Benchmark big arrays versus ordinary arrays,
+  for reading and for writing.
+
+* Benchmark deferred rebuilding (Willsey et al.)
+  versus eager rebuilding (Downey, Sethi, Tarjan).
+  For eager rebuilding, the `pending` list should be a FIFO.
