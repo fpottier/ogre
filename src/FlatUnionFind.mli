@@ -59,4 +59,9 @@ module Make () : sig
   (**The submodule [Vector] offers vectors that contain points. *)
   module Vector : VECTOR with type element = point
 
+  (**[dummy] is an invalid point. It should never be passed as an argument
+     to any of the above functions. It can be used to initialize an array or
+     vector of points. *)
+  val dummy : point
+
 end
