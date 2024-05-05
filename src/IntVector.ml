@@ -200,3 +200,9 @@ let push v x =
     A.set data length x;
     v.length <- length + 1
   end
+
+let iter f v =
+  let { length; data; _ } = v in
+  for i = 0 to length - 1 do
+    f (A.get data i)
+  done

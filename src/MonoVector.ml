@@ -99,4 +99,8 @@ val fit_capacity : vector -> unit
    necessary. *)
 val set_capacity : vector -> capacity -> unit
 
+(**[iter f v] applies the function [f] in turn, from left to right, to each
+   element of the vector [v]. *)
+val iter : (element -> unit) -> vector -> unit
+
 end
