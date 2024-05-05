@@ -103,4 +103,9 @@ val set_capacity : vector -> capacity -> unit
    element of the vector [v]. *)
 val iter : (element -> unit) -> vector -> unit
 
+(**[find f v] finds the leftmost element [x] of the vector [v] such that
+   [f x] is true, and returns its index. If no such element exists, then
+   [Not_found] is raised. *)
+val find : (element -> bool) -> vector -> int
+
 end

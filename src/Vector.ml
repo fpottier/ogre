@@ -183,3 +183,15 @@ let iter f v =
   for i = 0 to length - 1 do
     f (A.get data i)
   done
+
+let find f v =
+  let { length; data; _ } = v in
+  let rec find i =
+    if i = length then
+      raise Not_found
+    else if f (A.get data i) then
+      i
+    else
+      find (i + 1)
+  in
+  find 0
