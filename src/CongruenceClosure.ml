@@ -208,7 +208,7 @@ module Pending = struct
 
   let mem (x : point) : bool =
     try
-      let (_ : int) = U.Vector.find (U.equal x) pending in
+      let (_ : int) = U.Vector.find (V.equal x) pending in
       true
     with Not_found ->
       false
