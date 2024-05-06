@@ -266,7 +266,12 @@ end
 let invariant () =
   U.iter begin fun x ->
     if S.has_structure x then
-      assert (H.mem x || Pending.mem V.equal x)
+      if H.mem x || Pending.mem V.equal x then
+        ()
+      else begin
+        if debug then say "Oops! Point %s is not in the hash set and is not pending.\n%!" (show x);
+        assert false
+      end
   end
 
 let check () =
@@ -289,7 +294,7 @@ let[@inline] fresh () : point =
   let x = U.fresh() in
   S.push Structure.null;
   Parent.push();
-  if verbose then say "fresh: created new point %s.\n%!" (show x);
+  if verbose then say "Created new point %s (without structure).\n%!" (show x);
   x
 
 (* Invoking [fresh' s] is permitted only if [pending] is empty. This
@@ -305,9 +310,10 @@ let[@inline] fresh () : point =
 let fresh' (s : structure) : point =
   assert (Structure.nonnull s);
   assert (Pending.is_empty());
-  if verbose then say "fresh': requested structure is %s.\n%!" (S.show s);
+  if verbose then say "Considering point creation request (with structure).\n%!";
+  if verbose then say "  requested structure is %s.\n%!" (S.show s);
   let s = canonicalize s in
-  if verbose then say "fresh': canonical structure is %s.\n%!" (S.show s);
+  if verbose then say "  canonical structure is %s.\n%!" (S.show s);
   (* There is no way of querying the hash set with the structure [s].
      To do so, we must first create a point [x] with structure [s].
      Then, we can query the hash set about [x]. *)
@@ -322,15 +328,15 @@ let fresh' (s : structure) : point =
          Undo the creation of [x], and return [x']. *)
       U.drop x;
       S.drop ();
-      if verbose then say "fresh': existing point %s has this structure.\n%!" (show x');
+      if verbose then say "  existing point %s has this structure.\n%!" (show x');
       x'
   | exception Not_found ->
-      if verbose then say "fresh': no existing point has this structure.\n%!";
-      if verbose then say "fresh': created new point %s.\n%!" (show x);
+      if verbose then say "  no existing point has this structure.\n%!";
+      if verbose then say "  created new point %s.\n%!" (show x);
       (* No point with the desired structure exists. *)
       (* Record the existence of the new point [x] in the hash set. *)
       H.add_absent x;
-      if verbose then say "fresh': hash set: %s\n%!" (H.show());
+      if verbose then say "  hash set: %s\n%!" (H.show());
       (* Record a parent link from every point that occurs in [s]
          to the new point [x]. *)
       Parent.push();
@@ -364,25 +370,25 @@ let fresh' (s : structure) : point =
    It can insert new points into the hash set. *)
 
 let process_point x =
-  if verbose then say "process_pending: processing point %s.\n%!" (show x);
-  if verbose then say "process_pending:         current structure is %s.\n%!" (S.show (S.get x));
+  if verbose then say "Processing point %s.\n%!" (show x);
+  if verbose then say "        current structure is %s.\n%!" (S.show (S.get x));
   S.canonicalize x;
-  if verbose then say "process_pending:   canonicalized structure is %s.\n%!" (S.show (S.get x));
+  if verbose then say "  canonicalized structure is %s.\n%!" (S.show (S.get x));
   (* TODO replace [H.find;H.add_absent] with a single call *)
   match H.find x with
   | exception Not_found ->
       (* The point [x] is not in the hash set. Add it. *)
-      if verbose then say "process_pending:   not found in the hash set; adding point %s.\n%!" (show x);
+      if verbose then say "  not found in the hash set; adding point %s.\n%!" (show x);
       H.add_absent x;
-      if verbose then say "process_pending:   hash set: %s\n%!" (H.show())
+      if verbose then say "  hash set: %s\n%!" (H.show())
   | y ->
       (* Some point [y], whose structure is the same as the structure
          of [x], is in the hash set. Schedule the equation [x = y] for
          later processing. *)
       assert (S.equal (S.get x) (S.get y));
-      if verbose then say "process_pending:   found point %s in the hash set.\n%!" (show y);
-      if verbose then say "process_pending:   scheduling equation %s = %s.\n%!" (show x) (show y);
-      if verbose then say "process_pending:   hash set: %s\n%!" (H.show());
+      if verbose then say "  found point %s in the hash set.\n%!" (show y);
+      if verbose then say "  scheduling equation %s = %s.\n%!" (show x) (show y);
+      if verbose then say "  hash set: %s\n%!" (H.show());
       Waiting.insert (x, y)
 
 (* [process_points] is the first inner loop in DST (page 4). It processes
@@ -390,7 +396,7 @@ let process_point x =
    inserts new equations in [waiting]. *)
 
 let process_points () =
-  if verbose then say "process_pending: %d points are pending.\n%!" (Pending.length());
+  if verbose then say "About to process %d pending points.\n%!" (Pending.length());
   (* Process every point [x] in [pending]. *)
   Pending.iter_and_clear process_point;
   assert (Pending.is_empty())
@@ -405,13 +411,13 @@ let process_points () =
    in [pending] twice. *)
 
 let process_equation (x, y) =
-  if verbose then say "process_waiting: processing equation %s = %s.\n%!"
+  if verbose then say "Processing equation %s = %s.\n%!"
       (show x) (show y);
   let x, y = U.find x, U.find y in
-  if verbose then say "process_waiting:   canonical equation is %s = %s.\n%!"
+  if verbose then say "  canonical equation is %s = %s.\n%!"
       (show x) (show y);
   if U.equal x y then begin
-    if verbose then say "process_waiting:   equation is satisfied already.\n%!"
+    if verbose then say "  equation is satisfied already.\n%!"
   end
   else begin
     (* The points [x] and [y] lie in two distinct equivalence classes,
@@ -420,29 +426,29 @@ let process_equation (x, y) =
     let survivor = U.union x y in
     let victim = if U.is_representative x then y else x in
     assert (not (U.is_representative victim));
-    if verbose then say "process_waiting:   survivor is %s, victim is %s.\n%!"
+    if verbose then say "  survivor is %s, victim is %s.\n%!"
         (show survivor) (show victim);
     (* The parents of the victim must now be taken out of the hash set,
        if they appear in it, and inserted into [pending]. *)
-    if verbose then say "process_waiting:   processing parents of point %s...\n%!"
+    if verbose then say "  processing parents of point %s...\n%!"
         (show victim);
     Parent.get victim |> List.iter begin fun p ->
-      if verbose then say "process_waiting:     processing parent %s.\n%!" (show p);
+      if verbose then say "    processing parent %s.\n%!" (show p);
       (* Note that [x] must *not* be canonicalized here. *)
       let was_present = H.remove p in
       (* If [p] was in the hash set then it must be inserted
          in [pending]. *)
       if was_present then begin
-        if verbose then say "process_waiting:       point %s removed from the hash set.\n%!" (show p);
-        if verbose then say "process_waiting:       hash set: %s\n%!" (H.show());
+        if verbose then say "      point %s removed from the hash set.\n%!" (show p); (* TODO another point can be removed! *)
+        if verbose then say "      hash set: %s\n%!" (H.show());
         assert (not (Pending.mem U.equal p)); (* costly! *)
         Pending.insert p;
-        if verbose then say "process_waiting:       point %s inserted in pending.\n%!" (show p)
+        if verbose then say "      point %s inserted in pending.\n%!" (show p)
       end
       else begin
-        if verbose then say "process_waiting:       point %s is not in the hash set.\n%!" (show p);
-        if verbose then say "process_waiting:       pending points: %s\n%!" (Pending.show());
-        if verbose then say "process_waiting:       hash set: %s\n%!" (H.show());
+        if verbose then say "      point %s is not in the hash set.\n%!" (show p);
+        if verbose then say "      pending points: %s\n%!" (Pending.show());
+        if verbose then say "      hash set: %s\n%!" (H.show());
         assert (Pending.mem V.equal p) (* costly! *)
       end
     end;
@@ -456,12 +462,9 @@ let process_equation (x, y) =
 
 let process_equations () =
   assert (Pending.is_empty());
-  if verbose then say "process_waiting: %d equations are waiting.\n%!" (Waiting.length());
+  if verbose then say "About to process %d waiting equations.\n%!" (Waiting.length());
   Waiting.iter_and_clear process_equation;
   assert (Waiting.is_empty())
-
-let[@inline] merge (x : point) (y : point) =
-  Waiting.insert (x, y)
 
 let stabilize () =
   assert (Pending.is_empty());
@@ -469,6 +472,9 @@ let stabilize () =
     process_equations();
     process_points();
   done
+
+let[@inline] merge (x : point) (y : point) =
+  Waiting.insert (x, y)
 
 (* -------------------------------------------------------------------------- *)
 
