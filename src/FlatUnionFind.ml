@@ -66,6 +66,11 @@ type population = int
 let[@inline] population () : population =
   V.length uf
 
+let[@inline] iter f =
+  for x = 0 to population() - 1 do
+    f x
+  done
+
 let[@inline] fresh () : point =
   (* [x] is the index of the new point. *)
   let x = V.length uf in

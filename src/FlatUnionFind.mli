@@ -22,6 +22,10 @@ module Make () : sig
   (**[population()] is the total number of points created so far. *)
   val population : unit -> population
 
+  (**[iter f] applies the user-supplied function [f] to every point
+     that was ever created (whose creation was not undone via [drop]). *)
+  val iter : (point -> unit) -> unit
+
   (**[fresh()] creates a new point, which forms a new singleton
      equivalence class. *)
   val fresh : unit -> point
