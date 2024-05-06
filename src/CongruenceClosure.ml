@@ -4,6 +4,10 @@ open Verbose
 (* This module offers an implementation of Downey, Sethi and Tarjan's
    congruence closure algorithm (1980), hereafter referred to as DST. *)
 
+(* We say that two points are equivalent when they are (currently) in the same
+   equivalence class (of the union-find algorithm). We say that two points are
+   congruent when their (current) structures are equal. *)
+
 (* Variations: *)
 (* no restriction to arity 2 *)
 (* optimized creation of fresh points with structure *)
@@ -107,6 +111,8 @@ module V = struct
   let[@inline] hash (x : point) =
     S.hash (S.get x)
 
+  (* [equal x1 x2] determines whether the points [x1] and [x2] are congruent,
+     that is, whether they have the same structure.  *)
   let[@inline] equal (x1 : point) (x2 : point) =
     S.equal (S.get x1) (S.get x2)
 
@@ -180,8 +186,8 @@ end
 (* The waiting queue [pending] contains points (not equivalence classes).
 
    We maintain the following invariant: for every point [x], if [x] has some
-   structure, then either [x] or some equivalent point is the hash set (i.e.,
-   [H.find x] succeeds), or [x] is in [pending].
+   structure, then either [x] or some congruent point is the hash set (i.e.,
+   [H.find x] succeeds), or [x] or some congruent point is in [pending].
 
    We maintain the invariant that no point appears twice in [pending].
 
@@ -266,7 +272,7 @@ let[@inline] fresh () : point =
    the desired structure already exists, then it is found. *)
 
 (* Instead of querying the hash set now and avoiding the construction
-   of a new point when an equivalent point already exists, we could
+   of a new point when a congruent point already exists, we could
    systematically create a new point and insert it into [pending].
    This is what DST do. *)
 
