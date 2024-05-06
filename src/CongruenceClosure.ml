@@ -280,7 +280,7 @@ let invariant () =
       if H.mem equiv x || Pending.mem congruent x then
         ()
       else begin
-        if debug then say "Oops! Point %s is not in the hash set and is not pending.\n%!" (show x);
+        if debug then say "Oops! Point %s (or some congruent point) is neither in the hash set nor pending.\n%!" (show x);
         assert false
       end
   end
