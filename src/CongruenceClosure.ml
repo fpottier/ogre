@@ -211,11 +211,13 @@ module Parent = struct
   let[@inline] add (x : point) (parent : point) =
     set x (parent :: get x)
 
+(* TODO
   let[@inline] transfer (x : point) (y : point) =
     assert (not (U.is_representative x));
     assert (U.is_representative y);
     set y (get x @ get y);
     set x []
+ *)
 
 end
 
@@ -456,7 +458,12 @@ let process_point x =
       (* Schedule the equation [x = y] for later processing. *)
       if verbose then say "  scheduling equation %s = %s.\n%!" (show x) (show y);
       if verbose then say "  hash set: %s\n%!" (H.show());
-      Waiting.insert (x, y)
+      Waiting.insert (x, y);
+      (* EXPERIMENTAL. The structure of [x] is now redundant, as [y] carries the
+         same structure, and the equation [x = y] is waiting. To eliminate this
+         redundancy, destroy the structure of [x]. *)
+      S.set x Structure.null
+        (* parent lists will be lazily cleaned up *)
 
 (* [process_points] is the first inner loop in DST (page 4). It processes
    every point in [pending], thereby ensuring that [pending] is empty. It
@@ -499,38 +506,49 @@ let process_equation (x, y) =
        if they appear in it, and inserted into [pending]. *)
     if verbose then say "  processing parents of point %s...\n%!"
         (show victim);
-    Parent.get victim |> List.iter begin fun p ->
+    let parents = Parent.get victim in
+    let parents = List.filter_map (fun p ->
       (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
       if verbose then say "    processing parent %s.\n%!" (show p);
-      assert (S.has_structure p);
-      assert (not (is_canonical (S.get p)));
-      (* Note that [p] must *not* be canonicalized here, because we are
-         pretending that the above [union] operation did not yet happen,
-         and because it is unsafe to canonicalize a point that might be
-         in the hash set. *)
-      match H.remove p with
-      (* If [p] or some congruent point [q] was in the hash set
-         then [p] must be inserted in [pending]. *)
-      (* TODO discuss whether one could insert [q] instead, or both *)
-      | q ->
-          assert (congruent p q);
-          if verbose then say "      point %s removed from the hash set.\n%!" (show q);
-          if verbose then say "      hash set: %s\n%!" (H.show());
-          assert (not (Pending.mem equal p)); (* costly! *)
-          Pending.insert p;
-          if verbose then say "      point %s inserted in pending.\n%!" (show p);
-          if not (equal p q) then begin
-            Pending.insert q;
-            if verbose then say "      point %s inserted in pending.\n%!" (show q);
-          end
-      | exception Not_found ->
-          if verbose then say "      point %s is not in the hash set.\n%!" (show p);
-          if verbose then say "      pending points: %s\n%!" (Pending.show());
-          if verbose then say "      hash set: %s\n%!" (H.show());
-          assert (Pending.mem congruent p) (* costly! *) (* TODO might expect [equal] here *)
-    end;
+      if not (S.has_structure p) then
+        (* If [p] has no structure, even though it appear in a parent list,
+           then this implies that its structure must have been destroyed.
+           This point is then no longer a parent; it must be filtered out
+           of the parent list. *)
+        None
+      else begin
+        assert (not (is_canonical (S.get p)));
+        (* Note that [p] must *not* be canonicalized here, because we are
+           pretending that the above [union] operation did not yet happen,
+           and because it is unsafe to canonicalize a point that might be
+           in the hash set. *)
+        match H.remove p with
+        (* If [p] or some congruent point [q] was in the hash set
+           then [p] must be inserted in [pending]. *)
+        (* TODO discuss whether one could insert [q] instead, or both *)
+        | q ->
+            assert (congruent p q);
+            if verbose then say "      point %s removed from the hash set.\n%!" (show q);
+            if verbose then say "      hash set: %s\n%!" (H.show());
+            assert (not (Pending.mem equal p)); (* costly! *)
+            Pending.insert p;
+            if verbose then say "      point %s inserted in pending.\n%!" (show p);
+            if not (equal p q) then begin
+              Pending.insert q;
+              if verbose then say "      point %s inserted in pending.\n%!" (show q);
+            end;
+            Some p
+        | exception Not_found ->
+            if verbose then say "      point %s is not in the hash set.\n%!" (show p);
+            if verbose then say "      pending points: %s\n%!" (Pending.show());
+            if verbose then say "      hash set: %s\n%!" (H.show());
+            assert (Pending.mem congruent p); (* costly! *) (* TODO might expect [equal] here; strong invariant *)
+            Some p
+      end
+    ) parents in
     (* The parents of the victim are now parents of the survivor. *)
-    Parent.transfer victim survivor
+    Parent.set survivor (parents @ Parent.get survivor);
+    Parent.set victim []
   end
 
 (* [process_equations()] processes every equation in the [waiting] queue. It
