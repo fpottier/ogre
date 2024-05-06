@@ -40,8 +40,12 @@ module Make () : sig
   val is_representative : point -> bool
 
   (**[equal x y] determines whether [x] and [y] are equal,
-     that is, whether they are the same point. *)
+     that is, whether they are the same point.
+     It is equivalent to [(x :> int) = (y :> int)]. *)
   val equal : point -> point -> bool
+
+  (**[compare] is a total order on points. *)
+  val compare : point -> point -> int
 
   (**[equiv x y] determines whether [x] and [y] are equivalent,
      that is, whether they are members of the same equivalence
