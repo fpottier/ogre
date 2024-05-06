@@ -48,6 +48,13 @@ pin:
 unpin:
 	@ opam pin remove $(THIS) --yes
 
+ASSEMBLY=$(shell find . -name "*CongruenceClosure.s")
+.PHONY: assembly
+assembly:
+	@ dune clean && dune build --profile=release
+	@ echo Opening $(ASSEMBLY)...
+	@ open -a /Applications/Emacs.app/ $(ASSEMBLY)
+
 # ------------------------------------------------------------------------------
 
 # Documentation.
