@@ -77,10 +77,8 @@ module S = struct
   let[@inline] get (x : point) : structure =
     Vector.get structure (index x)
 
-(* TODO
   let[@inline] has_structure (x : point) : bool =
     Structure.nonnull (get x)
- *)
 
   let[@inline] set (x : point) (s : structure) =
     Vector.set structure (index x) s
@@ -139,6 +137,9 @@ module H = struct
   (* can raise [Not_found] *)
   let[@inline] find (x : point) : point =
     HashSet.find h x
+
+  let mem (x : point) : bool =
+    match find x with _ -> true | exception Not_found -> false
 
   let[@inline] add_absent (x : point) : unit =
     HashSet.add_absent h x
@@ -254,14 +255,25 @@ module Combine = struct
 
 end
 
+(* We maintain the following invariant: for every point [x], if [x] has some
+   structure, then either [x] or some congruent point is the hash set (i.e.,
+   [H.find x] succeeds), or [x] or some congruent point is in [pending]. *)
+
+let invariant () =
+  U.iter begin fun x ->
+    if S.has_structure x then
+      assert (H.mem x || Pending.mem V.equal x)
+  end
+
 let check () =
   (* TODO check consistency of the data structures *)
   let n = U.population() in
   assert (S.length() = n);
   assert (Parent.length() = n);
   Pending.invariant();
+  invariant();
   (* TODO invariant? every point that has some structure
-          is in the hash set *)
+          is in the hash set. *)
   ()
 
 (* -------------------------------------------------------------------------- *)
