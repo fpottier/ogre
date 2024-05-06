@@ -1,3 +1,5 @@
+open Printf
+
 (* This module serves as an argument to [CongruenceClosure.Make]
    during testing. *)
 
@@ -48,3 +50,10 @@ let map map s =
       Null
   | Pair (a, b) ->
       Pair (map a, map b)
+
+let show show s =
+  match s with
+  | Null ->
+      "Null"
+  | Pair (a, b) ->
+      sprintf "Pair (%s, %s)" (show a) (show b)

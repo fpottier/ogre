@@ -6,6 +6,7 @@ module type STRUCTURE = sig
   val equal   : ('a -> 'a -> bool) -> ('a t -> 'a t -> bool)
   val iter    : ('a -> unit) -> 'a t -> unit
   val map     : ('a -> 'b) -> 'a t -> 'b t
+  val show    : ('a -> string) -> 'a t -> string
 end
 
 module Make (Structure : STRUCTURE) () : sig
