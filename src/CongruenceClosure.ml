@@ -527,7 +527,7 @@ let process_equation (x, y) =
           if verbose then say "      point %s is not in the hash set.\n%!" (show p);
           if verbose then say "      pending points: %s\n%!" (Pending.show());
           if verbose then say "      hash set: %s\n%!" (H.show());
-          assert (Pending.mem congruent p) (* costly! *)
+          assert (Pending.mem congruent p) (* costly! *) (* TODO might expect [equal] here *)
     end;
     (* The parents of the victim are now parents of the survivor. *)
     Parent.transfer victim survivor
