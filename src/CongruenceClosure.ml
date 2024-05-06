@@ -458,16 +458,24 @@ let process_equation (x, y) =
         (show victim);
     Parent.get victim |> List.iter begin fun p ->
       if verbose then say "    processing parent %s.\n%!" (show p);
-      (* Note that [p] must *not* be canonicalized here. *)
+      (* Note that [p] must *not* be canonicalized here, because we are
+         pretending that the above [union] operation did not yet happen,
+         and because it is unsafe to canonicalize a point that might be
+         in the hash set. *)
       match H.remove p with
       (* If [p] or some congruent point [q] was in the hash set
          then [p] must be inserted in [pending]. *)
+      (* TODO discuss whether one could insert [q] instead, or both *)
       | q ->
           if verbose then say "      point %s removed from the hash set.\n%!" (show q);
           if verbose then say "      hash set: %s\n%!" (H.show());
           assert (not (Pending.mem equal p)); (* costly! *)
           Pending.insert p;
-          if verbose then say "      point %s inserted in pending.\n%!" (show p)
+          if verbose then say "      point %s inserted in pending.\n%!" (show p);
+          if not (equal p q) then begin
+            Pending.insert q;
+            if verbose then say "      point %s inserted in pending.\n%!" (show q);
+          end
       | exception Not_found ->
           if verbose then say "      point %s is not in the hash set.\n%!" (show p);
           if verbose then say "      pending points: %s\n%!" (Pending.show());
