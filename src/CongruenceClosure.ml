@@ -78,6 +78,9 @@ let show (x : point) =
 type structure =
   point Structure.t
 
+let is_canonical (s : structure) : bool =
+  Structure.forall U.is_representative s
+
 let canonicalize (s : structure) : structure =
   Structure.map U.find s
 
@@ -175,6 +178,9 @@ module H = struct
 
   let show () =
     HashSet.show show h
+
+  let iter f =
+    HashSet.iter f h
 
 end
 
@@ -290,7 +296,7 @@ end
    [H.find x] succeeds), or [x] or some congruent point is in [pending]. *)
 
 let invariant () =
-  U.iter begin fun x ->
+  U.iter @@ fun x ->
     if S.has_structure x then
       if H.mem equiv x || Pending.mem congruent x then
         ()
@@ -298,7 +304,6 @@ let invariant () =
         if debug then say "Oops! Point %s (or some congruent point) is neither in the hash set nor pending.\n%!" (show x);
         assert false
       end
-  end
 
 let disjointness () =
   (* A pending point [x] is not the hash set. *)
@@ -307,6 +312,25 @@ let disjointness () =
     assert (not (H.mem equal x))
   end
 
+let noncanonical_structure_invariant () =
+  (* For every point [x], if [x] has some structure, then [x] is in [pending]
+     if and only if [x]'s structure is not canonical. *)
+  U.iter @@ fun x ->
+    if S.has_structure x then
+      let is_pending = Pending.mem equal x in
+      let is_canonical = is_canonical (S.get x) in
+      assert (is_pending = not is_canonical)
+
+let canonical_structure_invariant () =
+  (* For every point [x] in the hash set, [x] has some structure,
+     and this structure is canonical. *)
+  (* TODO the reverse implication is currently false, but should ideally be true. *)
+  H.iter @@ fun x ->
+    assert (S.has_structure x);
+    assert (is_canonical (S.get x))
+
+(* TODO the above two invariants imply [disjointness] *)
+
 let check () =
   if debug then begin
     let n = U.population() in
@@ -314,6 +338,8 @@ let check () =
     assert (Parent.length() = n);
     Pending.invariant();
     invariant();
+    noncanonical_structure_invariant();
+    canonical_structure_invariant();
     disjointness();
     (* TODO invariant? every point that has some structure
             is in the hash set. *)
