@@ -167,6 +167,7 @@ module H = struct
   let[@inline] find (x : point) : point =
     HashSet.find h x
 
+  (* TODO remove [equal] parameter *)
   let mem equal (x : point) : bool =
     match find x with y -> equal x y | exception Not_found -> false
 
@@ -250,6 +251,7 @@ module Pending = struct
     U.Vector.iter f pending;
     U.Vector.clear pending
 
+  (* TODO remove [equal] parameter *)
   let mem equal (x : point) : bool =
     try
       let (_ : int) = U.Vector.find (equal x) pending in
@@ -554,7 +556,7 @@ let process_equation (x, y) =
             if verbose then say "      point %s is not in the hash set.\n%!" (show p);
             if verbose then say "      pending points: %s\n%!" (Pending.show());
             if verbose then say "      hash set: %s\n%!" (H.show());
-            assert (Pending.mem congruent p); (* costly! *) (* TODO might expect [equal] here; strong invariant *)
+            assert (Pending.mem equal p); (* costly! *)
             Some p
       end
     ) parents in
