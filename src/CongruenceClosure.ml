@@ -1,6 +1,9 @@
 open Printf
 open Verbose
 
+let debug =
+  not Profile.release
+
 (* This module offers an implementation of Downey, Sethi and Tarjan's
    congruence closure algorithm (1980), hereafter referred to as DST. *)
 
@@ -267,15 +270,16 @@ let invariant () =
   end
 
 let check () =
-  (* TODO check consistency of the data structures *)
-  let n = U.population() in
-  assert (S.length() = n);
-  assert (Parent.length() = n);
-  Pending.invariant();
-  invariant();
-  (* TODO invariant? every point that has some structure
-          is in the hash set. *)
-  ()
+  if debug then begin
+    let n = U.population() in
+    assert (S.length() = n);
+    assert (Parent.length() = n);
+    Pending.invariant();
+    invariant();
+    (* TODO invariant? every point that has some structure
+            is in the hash set. *)
+    ()
+  end
 
 (* -------------------------------------------------------------------------- *)
 
@@ -355,129 +359,136 @@ let fresh' (s : structure) : point =
    and its parents can be taken out of the hash set. This is safe, because
    [union] does not break the hash set (see module [V] above). *)
 
-(* [process_pending] is the first inner loop in DST (page 4). It processes
+(* [process_point x] processes the point [x] after this point has been
+   extracted out of [pending]. It can insert new equations in [waiting].
+   It can insert new points into the hash set. *)
+
+let process_point x =
+  if verbose then say "process_pending: processing point %s.\n%!" (show x);
+  if verbose then say "process_pending:         current structure is %s.\n%!" (S.show (S.get x));
+  S.canonicalize x;
+  if verbose then say "process_pending:   canonicalized structure is %s.\n%!" (S.show (S.get x));
+  (* TODO replace [H.find;H.add_absent] with a single call *)
+  match H.find x with
+  | exception Not_found ->
+      (* The point [x] is not in the hash set. Add it. *)
+      if verbose then say "process_pending:   not found in the hash set; adding point %s.\n%!" (show x);
+      H.add_absent x;
+      if verbose then say "process_pending:   hash set: %s\n%!" (H.show())
+  | y ->
+      (* Some point [y], whose structure is the same as the structure
+         of [x], is in the hash set. Schedule the equation [x = y] for
+         later processing. *)
+      assert (S.equal (S.get x) (S.get y));
+      if verbose then say "process_pending:   found point %s in the hash set.\n%!" (show y);
+      if verbose then say "process_pending:   scheduling equation %s = %s.\n%!" (show x) (show y);
+      if verbose then say "process_pending:   hash set: %s\n%!" (H.show());
+      Waiting.insert (x, y)
+
+(* [process_points] is the first inner loop in DST (page 4). It processes
    every point in [pending], thereby ensuring that [pending] is empty. It
    inserts new equations in [waiting]. *)
 
-let process_pending () =
+let process_points () =
   if verbose then say "process_pending: %d points are pending.\n%!" (Pending.length());
   (* Process every point [x] in [pending]. *)
-  Pending.iter_and_clear begin fun x ->
-    if verbose then say "process_pending: processing point %s.\n%!" (show x);
-    if verbose then say "process_pending:         current structure is %s.\n%!" (S.show (S.get x));
-    S.canonicalize x;
-    if verbose then say "process_pending:   canonicalized structure is %s.\n%!" (S.show (S.get x));
-    (* TODO replace [H.find;H.add_absent] with a single call *)
-    match H.find x with
-    | exception Not_found ->
-        (* The point [x] is not in the hash set. Add it. *)
-        if verbose then say "process_pending:   not found in the hash set; adding point %s.\n%!" (show x);
-        H.add_absent x;
-        if verbose then say "process_pending:   hash set: %s\n%!" (H.show())
-    | y ->
-        (* Some point [y], whose structure is the same as the structure
-           of [x], is in the hash set. Schedule the equation [x = y] for
-           later processing. *)
-        assert (S.equal (S.get x) (S.get y));
-        if verbose then say "process_pending:   found point %s in the hash set.\n%!" (show y);
-        if verbose then say "process_pending:   scheduling equation %s = %s.\n%!" (show x) (show y);
-        if verbose then say "process_pending:   hash set: %s\n%!" (H.show());
-        Waiting.insert (x, y)
-  end;
+  Pending.iter_and_clear process_point;
   assert (Pending.is_empty())
 
-(* [process_waiting] is the second inner loop in DST (page 4). It processes
-   every equation in [waiting], thereby ensuring that [waiting] is empty. It
-   inserts new points in [pending]. *)
-
-(* During this phase, some points are removed from the hash set, and no points
-   are inserted into the hash set. *)
+(* [process_equation (x, y)] processes the equation [x = y] after this
+   equation has been extracted out of [waiting]. It can insert new points in
+   [pending]. It can remove some points from the hash set, but cannot insert
+   any points into the hash set. *)
 
 (* A point is inserted into [pending] only when this point (or some congruent
    point) is removed from the hash set. Therefore, a point cannot be inserted
    in [pending] twice. *)
 
-let process_waiting () =
+let process_equation (x, y) =
+  if verbose then say "process_waiting: processing equation %s = %s.\n%!"
+      (show x) (show y);
+  let x, y = U.find x, U.find y in
+  if verbose then say "process_waiting:   canonical equation is %s = %s.\n%!"
+      (show x) (show y);
+  if U.equal x y then begin
+    if verbose then say "process_waiting:   equation is satisfied already.\n%!"
+  end
+  else begin
+    (* The points [x] and [y] lie in two distinct equivalence classes,
+       which we must now merge. One of [x] and [y] will be the victim;
+       the other will be the survivor. *)
+    let survivor = U.union x y in
+    let victim = if U.is_representative x then y else x in
+    assert (not (U.is_representative victim));
+    if verbose then say "process_waiting:   survivor is %s, victim is %s.\n%!"
+        (show survivor) (show victim);
+    (* The parents of the victim must now be taken out of the hash set,
+       if they appear in it, and inserted into [pending]. *)
+    if verbose then say "process_waiting:   processing parents of point %s...\n%!"
+        (show victim);
+    Parent.get victim |> List.iter begin fun p ->
+      if verbose then say "process_waiting:     processing parent %s.\n%!" (show p);
+      (* Note that [x] must *not* be canonicalized here. *)
+      let was_present = H.remove p in
+      (* If [p] was in the hash set then it must be inserted
+         in [pending]. *)
+      if was_present then begin
+        if verbose then say "process_waiting:       point %s removed from the hash set.\n%!" (show p);
+        if verbose then say "process_waiting:       hash set: %s\n%!" (H.show());
+        assert (not (Pending.mem U.equal p)); (* costly! *)
+        Pending.insert p;
+        if verbose then say "process_waiting:       point %s inserted in pending.\n%!" (show p)
+      end
+      else begin
+        if verbose then say "process_waiting:       point %s is not in the hash set.\n%!" (show p);
+        if verbose then say "process_waiting:       pending points: %s\n%!" (Pending.show());
+        if verbose then say "process_waiting:       hash set: %s\n%!" (H.show());
+        assert (Pending.mem V.equal p) (* costly! *)
+      end
+    end;
+    (* The parents of the victim are now parents of the survivor. *)
+    Parent.transfer victim survivor
+  end
+
+(* [process_equations()] processes every equation in the [waiting] queue. It
+   corresponds to the second inner loop in DST. After this loop, [waiting] is
+   empty. *)
+
+let process_equations () =
   assert (Pending.is_empty());
   if verbose then say "process_waiting: %d equations are waiting.\n%!" (Waiting.length());
-  (* Process every equation [x = y] in [waiting]. *)
-  Waiting.iter_and_clear begin fun (x, y) ->
-    if verbose then say "process_waiting: processing equation %s = %s.\n%!"
-      (show x) (show y);
-    let x, y = U.find x, U.find y in
-    if verbose then say "process_waiting:   canonical equation is %s = %s.\n%!"
-      (show x) (show y);
-    if U.equal x y then begin
-      if verbose then say "process_waiting:   equation is satisfied already.\n%!"
-    end
-    else begin
-      (* The points [x] and [y] lie in two distinct equivalence classes,
-         which we must now merge. One of [x] and [y] will be the victim;
-         the other will be the survivor. *)
-      let survivor = U.union x y in
-      let victim = if U.is_representative x then y else x in
-      assert (not (U.is_representative victim));
-      if verbose then say "process_waiting:   survivor is %s, victim is %s.\n%!"
-        (show survivor) (show victim);
-      (* The parents of the victim must now be taken out of the hash set,
-         if they appear in it, and inserted into [pending]. *)
-      if verbose then say "process_waiting:   processing parents of point %s...\n%!"
-        (show victim);
-      Parent.get victim |> List.iter begin fun p ->
-        if verbose then say "process_waiting:     processing parent %s.\n%!" (show p);
-        (* Note that [x] must *not* be canonicalized here. *)
-        let was_present = H.remove p in
-          (* If [p] was in the hash set then it must be inserted
-           in [pending]. *)
-        if was_present then begin
-          if verbose then say "process_waiting:       point %s removed from the hash set.\n%!" (show p);
-          if verbose then say "process_waiting:       hash set: %s\n%!" (H.show());
-          assert (not (Pending.mem U.equal p)); (* costly! *)
-          Pending.insert p;
-          if verbose then say "process_waiting:       point %s inserted in pending.\n%!" (show p)
-        end
-        else begin
-          if verbose then say "process_waiting:       point %s is not in the hash set.\n%!" (show p);
-          if verbose then say "process_waiting:       pending points: %s\n%!" (Pending.show());
-          if verbose then say "process_waiting:       hash set: %s\n%!" (H.show());
-          assert (Pending.mem V.equal p) (* costly! *)
-        end
-      end;
-      (* The parents of the victim are now parents of the survivor. *)
-      Parent.transfer victim survivor
-    end
-  end;
+  Waiting.iter_and_clear process_equation;
   assert (Waiting.is_empty())
 
-let merge (x : point) (y : point) =
+let[@inline] merge (x : point) (y : point) =
   Waiting.insert (x, y)
 
 let stabilize () =
   assert (Pending.is_empty());
   while not (Waiting.is_empty()) do
-    process_waiting();
-    process_pending();
+    process_equations();
+    process_points();
   done
 
 (* -------------------------------------------------------------------------- *)
 
 (* Build [check] into the public functions. *)
 
-let fresh () =
+let[@inline] fresh () =
   let x = fresh() in
   check();
   x
 
-let fresh' s =
+let[@inline] fresh' s =
   let x = fresh' s in
   check();
   x
 
-let merge x y =
+let[@inline] merge x y =
   merge x y;
   check()
 
-let stabilize() =
+let[@inline] stabilize() =
   stabilize();
   check()
 
