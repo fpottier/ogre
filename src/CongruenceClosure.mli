@@ -16,6 +16,8 @@ module Make (Structure : STRUCTURE) () : sig
   type structure =
     point Structure.t
 
+  val equiv : point -> point -> bool
+
   val fresh : unit -> point
   val fresh' : structure -> point
 

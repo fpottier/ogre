@@ -42,6 +42,9 @@ type point =
 type index =
   int
 
+let[@inline] equiv (x1 : point) (x2 : point) =
+  U.equiv x1 x2
+
 let[@inline] index (x : point) : index =
   (x : point :> index)
 
