@@ -242,6 +242,9 @@ module Pending = struct
     let has_duplicates = ArrayExtra.has_duplicates U.compare elements in
     assert (not has_duplicates)
 
+  let iter f =
+    U.Vector.iter f pending
+
 end
 
 (* The waiting queue [waiting] contains equations.
@@ -282,6 +285,13 @@ let invariant () =
       end
   end
 
+let disjointness () =
+  (* A pending point [x] is not the hash set. *)
+  (* Some point that is congruent to [x] can be in the hash set, though. *)
+  Pending.iter begin fun x ->
+    assert (not (H.mem equal x))
+  end
+
 let check () =
   if debug then begin
     let n = U.population() in
@@ -289,6 +299,7 @@ let check () =
     assert (Parent.length() = n);
     Pending.invariant();
     invariant();
+    disjointness();
     (* TODO invariant? every point that has some structure
             is in the hash set. *)
     ()
@@ -373,6 +384,8 @@ let fresh' (s : structure) : point =
    and its parents can be taken out of the hash set. This is safe, because
    [union] does not break the hash set (see module [V] above). *)
 
+(* -------------------------------------------------------------------------- *)
+
 (* [process_point x] processes the point [x] after this point has been
    extracted out of [pending]. It can insert new equations in [waiting].
    It can insert new points into the hash set. *)
@@ -380,6 +393,9 @@ let fresh' (s : structure) : point =
 let process_point x =
   if verbose then say "Processing point %s.\n%!" (show x);
   if verbose then say "        current structure is %s.\n%!" (S.show (S.get x));
+  (* [x] has just been extracted out of [pending], so [x] cannot be in the
+     hash set. Thus, it is safe to canonicalize [x]. *)
+  assert (not (H.mem equal x));
   S.canonicalize x;
   if verbose then say "  canonicalized structure is %s.\n%!" (S.show (S.get x));
   (* TODO replace [H.find;H.add_absent] with a single call *)
