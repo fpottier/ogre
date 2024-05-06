@@ -108,4 +108,9 @@ val iter : (element -> unit) -> vector -> unit
    [Not_found] is raised. *)
 val find : (element -> bool) -> vector -> int
 
+(**[show f v] returns a textual representation of the contents of the
+   vector [v]. The user-supplied function [f] is used to obtain a
+   textual representation of each element. *)
+val show : (element -> string) -> vector -> string
+
 end

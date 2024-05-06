@@ -105,3 +105,8 @@ val iter : ('a -> unit) -> 'a vector -> unit
    [f x] is true, and returns its index. If no such element exists, then
    [Not_found] is raised. *)
 val find : ('a -> bool) -> 'a vector -> int
+
+(**[show f v] returns a textual representation of the contents of the
+   vector [v]. The user-supplied function [f] is used to obtain a
+   textual representation of each element. *)
+val show : ('a -> string) -> 'a vector -> string
