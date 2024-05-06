@@ -5,7 +5,7 @@ let[@inline] transform f a =
     a.(i) <- f a.(i)
   done
 
-let[@inline] compress equal a =
+let compress equal a =
   let n = length a in
   if n <= 1 then
     (* If the length of the array is 0 or 1, there is nothing to do. *)
