@@ -36,3 +36,32 @@ let compress equal a =
       assert (equal !last a.(src));
     done;
     !dst
+
+exception Duplicate
+
+let has_adjacent_duplicates equal a =
+  let n = length a in
+  n > 1 &&
+  try
+    let last = ref a.(0) in
+    for src = 1 to n - 1 do
+      assert (equal !last a.(src-1));
+      let current = a.(src) in
+      if current = !last then
+        (* We have identified a duplicate element. *)
+        raise Duplicate
+      else
+        last := current;
+      assert (equal !last current);
+      assert (equal !last a.(src));
+    done;
+    false
+  with Duplicate ->
+    true
+
+let has_duplicates compare a =
+  (* Sort the array in place. *)
+  Array.sort compare a;
+  (* Test for adjacent duplicates. *)
+  let equal x y = (compare x y = 0) in
+  has_adjacent_duplicates equal a
