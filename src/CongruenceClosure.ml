@@ -122,20 +122,23 @@ end
 
 module H = struct
 
-  include FlatHashSet.Make(V)
+  module HashSet = FlatHashSet.Make(V)
 
-  let h : set =
-    create()
+  let h =
+    HashSet.create()
 
   (* can raise [Not_found] *)
   let[@inline] find (x : point) : point =
-    find h x
+    HashSet.find h x
 
   let[@inline] add_absent (x : point) : unit =
-    add_absent h x
+    HashSet.add_absent h x
 
   let[@inline] remove (x : point) : bool =
-    remove h x
+    HashSet.remove h x
+
+  let show () =
+    HashSet.show show h
 
 end
 
@@ -295,6 +298,7 @@ let fresh' (s : structure) : point =
       (* No point with the desired structure exists. *)
       (* Record the existence of the new point [x] in the hash set. *)
       H.add_absent x;
+      if verbose then say "fresh': hash set: %s\n%!" (H.show());
       (* Record a parent link from every point that occurs in [s]
          to the new point [x]. *)
       Parent.push();
@@ -340,7 +344,8 @@ let process_pending () =
     | exception Not_found ->
         (* The point [x] is not in the hash set. Add it. *)
         if verbose then say "process_pending:   not found in the hash set; adding point %s.\n%!" (show x);
-        H.add_absent x
+        H.add_absent x;
+        if verbose then say "process_pending:   hash set: %s\n%!" (H.show())
     | y ->
         (* Some point [y], whose structure is the same as the structure
            of [x], is in the hash set. Schedule the equation [x = y] for
@@ -348,6 +353,7 @@ let process_pending () =
         assert (S.equal (S.get x) (S.get y));
         if verbose then say "process_pending:   found point %s in the hash set.\n%!" (show y);
         if verbose then say "process_pending:   scheduling equation %s = %s.\n%!" (show x) (show y);
+        if verbose then say "process_pending:   hash set: %s\n%!" (H.show());
         Combine.insert (x, y)
   end;
   assert (Pending.is_empty())
@@ -389,12 +395,14 @@ let process_combine () =
            in [pending]. *)
         if was_present then begin
           if verbose then say "process_combine:       point %s removed from the hash set.\n%!" (show p);
+          if verbose then say "process_combine:       hash set: %s\n%!" (H.show());
           Pending.insert p;
           if verbose then say "process_combine:       point %s inserted in pending.\n%!" (show p)
         end
         else begin
           if verbose then say "process_combine:       point %s is not in the hash set.\n%!" (show p);
           if verbose then say "process_combine:       pending points: %s\n%!" (Pending.show());
+          if verbose then say "process_combine:       hash set: %s\n%!" (H.show());
           assert (Pending.mem p) (* costly! *)
         end
       end;
