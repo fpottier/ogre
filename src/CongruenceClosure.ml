@@ -215,15 +215,20 @@ module Pending = struct
     U.Vector.iter f pending;
     U.Vector.clear pending
 
-  let mem (x : point) : bool =
+  let mem equal (x : point) : bool =
     try
-      let (_ : int) = U.Vector.find (V.equal x) pending in
+      let (_ : int) = U.Vector.find (equal x) pending in
       true
     with Not_found ->
       false
 
   let show () =
     U.Vector.show show pending
+
+  let invariant () =
+    let elements = U.Vector.elements pending in
+    let has_duplicates = ArrayExtra.has_duplicates U.compare elements in
+    assert (not has_duplicates)
 
 end
 
@@ -254,6 +259,7 @@ let check () =
   let n = U.population() in
   assert (S.length() = n);
   assert (Parent.length() = n);
+  Pending.invariant();
   (* TODO invariant? every point that has some structure
           is in the hash set *)
   ()
@@ -371,7 +377,15 @@ let process_pending () =
    every equation in [combine], thereby ensuring that [combine] is empty. It
    inserts new points in [pending]. *)
 
+(* During this phase, some points are removed from the hash set, and no points
+   are inserted into the hash set. *)
+
+(* A point is inserted into [pending] only when this point (or some congruent
+   point) is removed from the hash set. Therefore, a point cannot be inserted
+   in [pending] twice. *)
+
 let process_combine () =
+  assert (Pending.is_empty());
   if verbose then say "process_combine: %d equations are waiting.\n%!" (Combine.length());
   (* Process every equation [x = y] in [combine]. *)
   Combine.iter_and_clear begin fun (x, y) ->
@@ -405,6 +419,7 @@ let process_combine () =
         if was_present then begin
           if verbose then say "process_combine:       point %s removed from the hash set.\n%!" (show p);
           if verbose then say "process_combine:       hash set: %s\n%!" (H.show());
+          assert (not (Pending.mem U.equal p)); (* costly! *)
           Pending.insert p;
           if verbose then say "process_combine:       point %s inserted in pending.\n%!" (show p)
         end
@@ -412,7 +427,7 @@ let process_combine () =
           if verbose then say "process_combine:       point %s is not in the hash set.\n%!" (show p);
           if verbose then say "process_combine:       pending points: %s\n%!" (Pending.show());
           if verbose then say "process_combine:       hash set: %s\n%!" (H.show());
-          assert (Pending.mem p) (* costly! *)
+          assert (Pending.mem V.equal p) (* costly! *)
         end
       end;
       (* The parents of the victim are now parents of the survivor. *)
