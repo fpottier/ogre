@@ -504,6 +504,7 @@ let stabilize () =
   done
 
 let[@inline] merge (x : point) (y : point) =
+  (* TODO may wish to test whether [x] and [y] are already equivalent *)
   Waiting.insert (x, y)
 
 (* -------------------------------------------------------------------------- *)
