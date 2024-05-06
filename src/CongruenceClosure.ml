@@ -233,25 +233,26 @@ module Pending = struct
 
 end
 
-(* The waiting queue [combine] contains equations. *)
+(* The waiting queue [waiting] contains equations.
+   It is named [combine] in DST's paper. *)
 
-module Combine = struct
+module Waiting = struct
 
-  let combine =
+  let waiting =
     Vector.create (U.dummy, U.dummy)
 
   let[@inline] length () =
-    Vector.length combine
+    Vector.length waiting
 
   let[@inline] is_empty () =
-    Vector.is_empty combine
+    Vector.is_empty waiting
 
   let[@inline] insert (equation : point * point) =
-    Vector.push combine equation
+    Vector.push waiting equation
 
   let[@inline] iter_and_clear f =
-    Vector.iter f combine;
-    Vector.clear combine
+    Vector.iter f waiting;
+    Vector.clear waiting
 
 end
 
@@ -356,7 +357,7 @@ let fresh' (s : structure) : point =
 
 (* [process_pending] is the first inner loop in DST (page 4). It processes
    every point in [pending], thereby ensuring that [pending] is empty. It
-   inserts new equations in [combine]. *)
+   inserts new equations in [waiting]. *)
 
 let process_pending () =
   if verbose then say "process_pending: %d points are pending.\n%!" (Pending.length());
@@ -381,12 +382,12 @@ let process_pending () =
         if verbose then say "process_pending:   found point %s in the hash set.\n%!" (show y);
         if verbose then say "process_pending:   scheduling equation %s = %s.\n%!" (show x) (show y);
         if verbose then say "process_pending:   hash set: %s\n%!" (H.show());
-        Combine.insert (x, y)
+        Waiting.insert (x, y)
   end;
   assert (Pending.is_empty())
 
-(* [process_combine] is the second inner loop in DST (page 4). It processes
-   every equation in [combine], thereby ensuring that [combine] is empty. It
+(* [process_waiting] is the second inner loop in DST (page 4). It processes
+   every equation in [waiting], thereby ensuring that [waiting] is empty. It
    inserts new points in [pending]. *)
 
 (* During this phase, some points are removed from the hash set, and no points
@@ -396,18 +397,18 @@ let process_pending () =
    point) is removed from the hash set. Therefore, a point cannot be inserted
    in [pending] twice. *)
 
-let process_combine () =
+let process_waiting () =
   assert (Pending.is_empty());
-  if verbose then say "process_combine: %d equations are waiting.\n%!" (Combine.length());
-  (* Process every equation [x = y] in [combine]. *)
-  Combine.iter_and_clear begin fun (x, y) ->
-    if verbose then say "process_combine: processing equation %s = %s.\n%!"
+  if verbose then say "process_waiting: %d equations are waiting.\n%!" (Waiting.length());
+  (* Process every equation [x = y] in [waiting]. *)
+  Waiting.iter_and_clear begin fun (x, y) ->
+    if verbose then say "process_waiting: processing equation %s = %s.\n%!"
       (show x) (show y);
     let x, y = U.find x, U.find y in
-    if verbose then say "process_combine:   canonical equation is %s = %s.\n%!"
+    if verbose then say "process_waiting:   canonical equation is %s = %s.\n%!"
       (show x) (show y);
     if U.equal x y then begin
-      if verbose then say "process_combine:   equation is satisfied already.\n%!"
+      if verbose then say "process_waiting:   equation is satisfied already.\n%!"
     end
     else begin
       (* The points [x] and [y] lie in two distinct equivalence classes,
@@ -416,29 +417,29 @@ let process_combine () =
       let survivor = U.union x y in
       let victim = if U.is_representative x then y else x in
       assert (not (U.is_representative victim));
-      if verbose then say "process_combine:   survivor is %s, victim is %s.\n%!"
+      if verbose then say "process_waiting:   survivor is %s, victim is %s.\n%!"
         (show survivor) (show victim);
       (* The parents of the victim must now be taken out of the hash set,
          if they appear in it, and inserted into [pending]. *)
-      if verbose then say "process_combine:   processing parents of point %s...\n%!"
+      if verbose then say "process_waiting:   processing parents of point %s...\n%!"
         (show victim);
       Parent.get victim |> List.iter begin fun p ->
-        if verbose then say "process_combine:     processing parent %s.\n%!" (show p);
+        if verbose then say "process_waiting:     processing parent %s.\n%!" (show p);
         (* Note that [x] must *not* be canonicalized here. *)
         let was_present = H.remove p in
           (* If [p] was in the hash set then it must be inserted
            in [pending]. *)
         if was_present then begin
-          if verbose then say "process_combine:       point %s removed from the hash set.\n%!" (show p);
-          if verbose then say "process_combine:       hash set: %s\n%!" (H.show());
+          if verbose then say "process_waiting:       point %s removed from the hash set.\n%!" (show p);
+          if verbose then say "process_waiting:       hash set: %s\n%!" (H.show());
           assert (not (Pending.mem U.equal p)); (* costly! *)
           Pending.insert p;
-          if verbose then say "process_combine:       point %s inserted in pending.\n%!" (show p)
+          if verbose then say "process_waiting:       point %s inserted in pending.\n%!" (show p)
         end
         else begin
-          if verbose then say "process_combine:       point %s is not in the hash set.\n%!" (show p);
-          if verbose then say "process_combine:       pending points: %s\n%!" (Pending.show());
-          if verbose then say "process_combine:       hash set: %s\n%!" (H.show());
+          if verbose then say "process_waiting:       point %s is not in the hash set.\n%!" (show p);
+          if verbose then say "process_waiting:       pending points: %s\n%!" (Pending.show());
+          if verbose then say "process_waiting:       hash set: %s\n%!" (H.show());
           assert (Pending.mem V.equal p) (* costly! *)
         end
       end;
@@ -446,15 +447,15 @@ let process_combine () =
       Parent.transfer victim survivor
     end
   end;
-  assert (Combine.is_empty())
+  assert (Waiting.is_empty())
 
 let merge (x : point) (y : point) =
-  Combine.insert (x, y)
+  Waiting.insert (x, y)
 
 let stabilize () =
   assert (Pending.is_empty());
-  while not (Combine.is_empty()) do
-    process_combine();
+  while not (Waiting.is_empty()) do
+    process_waiting();
     process_pending();
   done
 
