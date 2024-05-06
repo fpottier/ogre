@@ -34,6 +34,21 @@ end
 
 module Make (Structure : STRUCTURE) () = struct
 
+module Structure = struct
+
+  include Structure
+
+  exception Violation
+
+  let forall p s =
+    try
+      iter (fun x -> if not (p x) then raise Violation) s;
+      true
+    with Violation ->
+      false
+
+end
+
 (* -------------------------------------------------------------------------- *)
 
 module U =
