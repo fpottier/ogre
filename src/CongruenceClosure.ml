@@ -407,10 +407,12 @@ let process_point x =
       if verbose then say "  hash set: %s\n%!" (H.show())
   | y ->
       (* Some point [y], whose structure is the same as the structure
-         of [x], is in the hash set. Schedule the equation [x = y] for
-         later processing. *)
+         of [x], is in the hash set. *)
       assert (S.equal (S.get x) (S.get y));
       if verbose then say "  found point %s in the hash set.\n%!" (show y);
+      (* Because [x] is not in the hash set, [x] and [y] must be distinct points. *)
+      assert (not (equal x y));
+      (* Schedule the equation [x = y] for later processing. *)
       if verbose then say "  scheduling equation %s = %s.\n%!" (show x) (show y);
       if verbose then say "  hash set: %s\n%!" (H.show());
       Waiting.insert (x, y)
