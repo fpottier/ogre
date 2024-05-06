@@ -307,23 +307,17 @@ let invariant () =
         assert false
       end
 
-let disjointness () =
-  (* A pending point [x] is not the hash set. *)
-  (* Some point that is congruent to [x] can be in the hash set, though. *)
-  Pending.iter begin fun x ->
-    assert (not (H.mem equal x))
-  end
-
-let noncanonical_structure_invariant () =
-  (* For every point [x], if [x] has some structure, then [x] is in [pending]
-     if and only if [x]'s structure is not canonical. *)
+let strong_invariant () =
   U.iter @@ fun x ->
     if S.has_structure x then
-      let is_pending = Pending.mem equal x in
-      let is_canonical = is_canonical (S.get x) in
-      assert (is_pending = not is_canonical)
+      if H.mem equal x || Pending.mem equal x then
+        ()
+      else begin
+        if debug then say "Oops! Point %s is neither in the hash set nor pending.\n%!" (show x);
+        assert false
+      end
 
-let canonical_structure_invariant () =
+let hash_invariant () =
   (* For every point [x] in the hash set, [x] has some structure,
      and this structure is canonical. *)
   (* TODO the reverse implication is currently false, but should ideally be true. *)
@@ -331,7 +325,26 @@ let canonical_structure_invariant () =
     assert (S.has_structure x);
     assert (is_canonical (S.get x))
 
-(* TODO the above two invariants imply [disjointness] *)
+let pending_invariant () =
+  (* For every point [x] in [pending], [x] has some structure,
+     and this structure is non-canonical. *)
+  Pending.iter @@ fun x ->
+    assert (S.has_structure x);
+    assert (not (is_canonical (S.get x)))
+
+let coverage () =
+  (* For every point [x], if [x] has some structure then it must in the
+     hash set or in [pending]. *)
+  (* TODO quadratic! could be more efficiently implemented by iterating
+     over the hash set and pending, marking all points, then checking
+     that every point with structure is marked. Could check, at the
+     same time, absence of duplicates in [pending]. *)
+  U.iter @@ fun x ->
+    if S.has_structure x then
+      if is_canonical (S.get x) then
+        assert (H.mem equal x)
+      else
+        assert (Pending.mem equal x)
 
 let check () =
   if debug then begin
@@ -339,12 +352,11 @@ let check () =
     assert (S.length() = n);
     assert (Parent.length() = n);
     Pending.invariant();
+    pending_invariant();
     invariant();
-    noncanonical_structure_invariant();
-    canonical_structure_invariant();
-    disjointness();
-    (* TODO invariant? every point that has some structure
-            is in the hash set. *)
+    strong_invariant();
+    hash_invariant();
+    coverage();
     ()
   end
 
@@ -511,7 +523,7 @@ let process_equation (x, y) =
       (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
       if verbose then say "    processing parent %s.\n%!" (show p);
       if not (S.has_structure p) then
-        (* If [p] has no structure, even though it appear in a parent list,
+        (* If [p] has no structure, even though it appears in a parent list,
            then this implies that its structure must have been destroyed.
            This point is then no longer a parent; it must be filtered out
            of the parent list. *)
