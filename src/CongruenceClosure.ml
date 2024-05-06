@@ -147,7 +147,7 @@ module H = struct
   let[@inline] add_absent (x : point) : unit =
     HashSet.add_absent h x
 
-  let[@inline] remove (x : point) : bool =
+  let[@inline] remove (x : point) : point =
     HashSet.remove h x
 
   let show () =
@@ -435,22 +435,20 @@ let process_equation (x, y) =
     Parent.get victim |> List.iter begin fun p ->
       if verbose then say "    processing parent %s.\n%!" (show p);
       (* Note that [x] must *not* be canonicalized here. *)
-      let was_present = H.remove p in
-      (* If [p] was in the hash set then it must be inserted
-         in [pending]. *)
-      if was_present then begin
-        if verbose then say "      point %s removed from the hash set.\n%!" (show p); (* TODO another point can be removed! *)
-        if verbose then say "      hash set: %s\n%!" (H.show());
-        assert (not (Pending.mem U.equal p)); (* costly! *)
-        Pending.insert p;
-        if verbose then say "      point %s inserted in pending.\n%!" (show p)
-      end
-      else begin
-        if verbose then say "      point %s is not in the hash set.\n%!" (show p);
-        if verbose then say "      pending points: %s\n%!" (Pending.show());
-        if verbose then say "      hash set: %s\n%!" (H.show());
-        assert (Pending.mem V.equal p) (* costly! *)
-      end
+      match H.remove p with
+      (* If [p] or some congruent point [q] was in the hash set
+         then [p] must be inserted in [pending]. *)
+      | q ->
+          if verbose then say "      point %s removed from the hash set.\n%!" (show q);
+          if verbose then say "      hash set: %s\n%!" (H.show());
+          assert (not (Pending.mem U.equal p)); (* costly! *)
+          Pending.insert p;
+          if verbose then say "      point %s inserted in pending.\n%!" (show p)
+      | exception Not_found ->
+          if verbose then say "      point %s is not in the hash set.\n%!" (show p);
+          if verbose then say "      pending points: %s\n%!" (Pending.show());
+          if verbose then say "      hash set: %s\n%!" (H.show());
+          assert (Pending.mem V.equal p) (* costly! *)
     end;
     (* The parents of the victim are now parents of the survivor. *)
     Parent.transfer victim survivor

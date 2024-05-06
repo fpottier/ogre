@@ -55,7 +55,7 @@ let () =
   let spec = set ^>> fun s -> (absent s) % value ^> unit in
   declare "add_absent" spec R.add_absent C.add_absent;
 
-  let spec = set ^> value ^> bool in
+  let spec = set ^> value ^!> value in
   declare "remove" spec R.remove C.remove;
 
   let spec = set ^> int in

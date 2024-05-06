@@ -229,21 +229,21 @@ let rec find (s : set) (x : value) (j : int) : value =
 
 (* The field [s.occupied] is not affected by a removal. *)
 
-let rec remove (s : set) (x : value) (j : int) : bool =
+let rec remove (s : set) (x : value) (j : int) : value =
   match s.data.(j) with
   | Void ->
       (* [x] is not in the set. *)
-      false
+      raise Not_found
   | Tomb ->
       (* [x] might be in the set beyond this tombstone. *)
       remove s x (next s j)
   | Data y ->
       if equiv x y then begin
-        (* We have found [x]. Remove it. *)
+        (* We have found an element [y] that is equivalent to [x]. Remove it. *)
         s.data.(j) <- Tomb;
         s.population <- s.population - 1;
         (* [s.occupied] is unchanged. *)
-        true
+        y
       end
       else
         (* Skip this slot and continue searching. *)
@@ -403,7 +403,7 @@ let add_absent (s : set) (x : value) =
   if occupancy s > max_occupancy then
     resize s 2
 
-let[@inline] remove (s : set) (x : value) : bool =
+let[@inline] remove (s : set) (x : value) : value =
   remove s x (start s x)
 
 let[@inline] cleanup (s : set) =

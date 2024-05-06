@@ -43,8 +43,8 @@ end) : sig
 
   (**If some value [y] that is equivalent to [x] is a member of the set
      [s], then [remove s x] removes [y] from the set [s] and returns
-     [true]. Otherwise, this call has no effect and returns [false]. *)
-  val remove : set -> value -> bool
+     [y]. Otherwise, this call has no effect and raises [Not_found]. *)
+  val remove : set -> value -> value
 
   type population = int
 

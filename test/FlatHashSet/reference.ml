@@ -37,9 +37,9 @@ end) = struct
     H.add s x x
 
   let remove s x =
-    let was_present = H.mem s x in
+    let y = H.find s x in
     H.remove s x;
-    was_present
+    y
 
   let population s =
     H.length s
