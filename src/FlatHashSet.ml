@@ -409,6 +409,20 @@ let[@inline] remove (s : set) (x : value) : bool =
 let[@inline] cleanup (s : set) =
   resize s 1
 
+let iter f (s : set) =
+  s.data |> Array.iter @@ fun content ->
+    match content with
+    | Void
+    | Tomb ->
+        ()
+    | Data x ->
+        f x
+
+let show show (s : set) =
+  "{" ^
+  Show.separated iter show ", " s ^
+  "}"
+
 let statistics (s : set) : string =
   Printf.sprintf "Population: %d\nCapacity: %d\nOccupancy: %.3f\n"
     (population s) (capacity s) (occupancy s)

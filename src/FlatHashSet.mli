@@ -57,6 +57,15 @@ end) : sig
      and delay the need to grow the set's internal data array. *)
   val cleanup : set -> unit
 
+  (**[iter f s] applies the user-supplied function [f] in turn to each
+     member of the set [s]. *)
+  val iter : (value -> unit) -> set -> unit
+
+  (**[show f s] returns a textual representation of the members of
+     the set [s]. The user-supplied function [f] is used to obtain a
+     textual representation of each member. *)
+  val show : (value -> string) -> set -> string
+
   (**[statistics s] returns a string of information about the population,
      capacity and occupancy of the set [s]. *)
   val statistics : set -> string
