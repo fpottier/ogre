@@ -220,14 +220,6 @@ let find f v =
   find 0
 
 let show show v =
-  let { length; data; _ } = v in
-  let b = Buffer.create 32 in
-  Buffer.add_string b "[|";
-  for i = 0 to length - 1 do
-    let x = A.get data i in
-    Buffer.add_string b (show x);
-    if i < length - 1 then
-      Buffer.add_string b "; "
-  done;
-  Buffer.add_string b "|]";
-  Buffer.contents b
+  "[|" ^
+  Show.separated iter show "; " v ^
+  "|]"
