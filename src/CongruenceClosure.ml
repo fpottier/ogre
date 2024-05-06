@@ -346,7 +346,7 @@ let process_pending () =
            of [x], is in the hash set. Schedule the equation [x = y] for
            later processing. *)
         assert (S.equal (S.get x) (S.get y));
-        if verbose then say "process_pending:   found point %s in the hash set.\n%!" (show x);
+        if verbose then say "process_pending:   found point %s in the hash set.\n%!" (show y);
         if verbose then say "process_pending:   scheduling equation %s = %s.\n%!" (show x) (show y);
         Combine.insert (x, y)
   end;
