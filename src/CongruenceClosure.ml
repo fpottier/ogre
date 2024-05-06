@@ -45,8 +45,11 @@ type point =
 type index =
   int
 
-let[@inline] equiv (x1 : point) (x2 : point) =
-  U.equiv x1 x2
+let equal =
+  U.equal
+
+let equiv =
+  U.equiv
 
 let[@inline] index (x : point) : index =
   (x : point :> index)
@@ -75,7 +78,7 @@ module S = struct
     Structure.hash index s
 
   let[@inline] equal (s1 : structure) (s2 : structure) =
-    Structure.equal U.equal s1 s2
+    Structure.equal equal s1 s2
 
   let[@inline] get (x : point) : structure =
     Vector.get structure (index x)
@@ -86,6 +89,8 @@ module S = struct
   let[@inline] set (x : point) (s : structure) =
     Vector.set structure (index x) s
 
+  (* This function must not be applied to a point that is in the hash set,
+     as that would change its key and break the hash set. *)
   let canonicalize (x : point) =
     let s = get x in
     let s' = canonicalize s in
@@ -122,6 +127,9 @@ module V = struct
 
 end
 
+let congruent =
+  V.equal
+
 (* Distinct points in an equivalence class may carry distinct structure.
    This is how we record that a single equivalence class can be associated
    with several different structures.
@@ -141,8 +149,8 @@ module H = struct
   let[@inline] find (x : point) : point =
     HashSet.find h x
 
-  let mem (x : point) : bool =
-    match find x with _ -> true | exception Not_found -> false
+  let mem equal (x : point) : bool =
+    match find x with y -> equal x y | exception Not_found -> false
 
   let[@inline] add_absent (x : point) : unit =
     HashSet.add_absent h x
@@ -266,7 +274,7 @@ end
 let invariant () =
   U.iter begin fun x ->
     if S.has_structure x then
-      if H.mem x || Pending.mem V.equal x then
+      if H.mem equiv x || Pending.mem congruent x then
         ()
       else begin
         if debug then say "Oops! Point %s is not in the hash set and is not pending.\n%!" (show x);
@@ -416,7 +424,7 @@ let process_equation (x, y) =
   let x, y = U.find x, U.find y in
   if verbose then say "  canonical equation is %s = %s.\n%!"
       (show x) (show y);
-  if U.equal x y then begin
+  if equal x y then begin
     if verbose then say "  equation is satisfied already.\n%!"
   end
   else begin
@@ -434,21 +442,21 @@ let process_equation (x, y) =
         (show victim);
     Parent.get victim |> List.iter begin fun p ->
       if verbose then say "    processing parent %s.\n%!" (show p);
-      (* Note that [x] must *not* be canonicalized here. *)
+      (* Note that [p] must *not* be canonicalized here. *)
       match H.remove p with
       (* If [p] or some congruent point [q] was in the hash set
          then [p] must be inserted in [pending]. *)
       | q ->
           if verbose then say "      point %s removed from the hash set.\n%!" (show q);
           if verbose then say "      hash set: %s\n%!" (H.show());
-          assert (not (Pending.mem U.equal p)); (* costly! *)
+          assert (not (Pending.mem equal p)); (* costly! *)
           Pending.insert p;
           if verbose then say "      point %s inserted in pending.\n%!" (show p)
       | exception Not_found ->
           if verbose then say "      point %s is not in the hash set.\n%!" (show p);
           if verbose then say "      pending points: %s\n%!" (Pending.show());
           if verbose then say "      hash set: %s\n%!" (H.show());
-          assert (Pending.mem V.equal p) (* costly! *)
+          assert (Pending.mem congruent p) (* costly! *)
     end;
     (* The parents of the victim are now parents of the survivor. *)
     Parent.transfer victim survivor
