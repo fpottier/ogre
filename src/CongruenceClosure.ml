@@ -295,30 +295,6 @@ module Waiting = struct
 
 end
 
-(* We maintain the following invariant: for every point [x], if [x] has some
-   structure, then either [x] or some congruent point is the hash set (i.e.,
-   [H.find x] succeeds), or [x] or some congruent point is in [pending]. *)
-
-let invariant () =
-  U.iter @@ fun x ->
-    if S.has_structure x then
-      if H.mem equiv x || Pending.mem congruent x then
-        ()
-      else begin
-        if debug then say "Oops! Point %s (or some congruent point) is neither in the hash set nor pending.\n%!" (show x);
-        assert false
-      end
-
-let strong_invariant () =
-  U.iter @@ fun x ->
-    if S.has_structure x then
-      if H.mem equal x || Pending.mem equal x then
-        ()
-      else begin
-        if debug then say "Oops! Point %s is neither in the hash set nor pending.\n%!" (show x);
-        assert false
-      end
-
 let hash_invariant () =
   (* For every point [x] in the hash set, [x] has some structure,
      and this structure is canonical. *)
@@ -334,8 +310,15 @@ let pending_invariant () =
     assert (S.has_structure x);
     assert (not (is_canonical (S.get x)))
 
+(* We maintain the following invariant: for every point [x], if [x] has some
+   structure, then either [x] is the hash set (i.e., [H.find x] succeeds and
+   returns [x]), or [x] is in [pending]. Furthermore, these two disjuncts are
+   mutually exclusive, and the choice between them is decided by the structure
+   of [x]: if this structure is canonical then [x] is in the hash set,
+   otherwise [x] is in [pending]. *)
+
 let coverage () =
-  (* For every point [x], if [x] has some structure then it must in the
+  (* For every point [x], if [x] has some structure then it must be in the
      hash set or in [pending]. *)
   (* TODO quadratic! could be more efficiently implemented by iterating
      over the hash set and pending, marking all points, then checking
@@ -355,8 +338,6 @@ let check () =
     assert (Parent.length() = n);
     Pending.invariant();
     pending_invariant();
-    invariant();
-    strong_invariant();
     hash_invariant();
     coverage();
     ()
