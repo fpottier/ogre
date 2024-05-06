@@ -500,7 +500,10 @@ let process_equation (x, y) =
     if verbose then say "  processing parents of point %s...\n%!"
         (show victim);
     Parent.get victim |> List.iter begin fun p ->
+      (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
       if verbose then say "    processing parent %s.\n%!" (show p);
+      assert (S.has_structure p);
+      assert (not (is_canonical (S.get p)));
       (* Note that [p] must *not* be canonicalized here, because we are
          pretending that the above [union] operation did not yet happen,
          and because it is unsafe to canonicalize a point that might be
@@ -510,6 +513,7 @@ let process_equation (x, y) =
          then [p] must be inserted in [pending]. *)
       (* TODO discuss whether one could insert [q] instead, or both *)
       | q ->
+          assert (congruent p q);
           if verbose then say "      point %s removed from the hash set.\n%!" (show q);
           if verbose then say "      hash set: %s\n%!" (H.show());
           assert (not (Pending.mem equal p)); (* costly! *)
