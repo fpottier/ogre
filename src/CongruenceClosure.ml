@@ -317,6 +317,12 @@ let pending_invariant () =
    of [x]: if this structure is canonical then [x] is in the hash set,
    otherwise [x] is in [pending]. *)
 
+(* When [pending] is empty, this invariant implies that every point [x] that
+   has some structure must be in the hash set and must have canonical
+   structure. Furthermore, because the hash set cannot contain two distinct
+   yet congruent points, this implies that when [pending] is empty, no two
+   distinct points can have the same structure. *)
+
 let coverage () =
   (* For every point [x], if [x] has some structure then it must be in the
      hash set or in [pending]. *)
