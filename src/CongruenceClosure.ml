@@ -473,6 +473,43 @@ let process_points () =
   Pending.iter_and_clear process_point;
   assert (Pending.is_empty())
 
+let process_parent_with_structure p =
+  match H.remove p with
+  (* If [p] or some congruent point [q] was in the hash set
+     then [p] must be inserted in [pending]. *)
+  | q ->
+      (* TODO justify why in fact [p] and [q] must be equal, not just congruent. *)
+      assert (equal p q);
+      if verbose then say "      point %s removed from the hash set.\n%!" (show q);
+      if verbose then say "      hash set: %s\n%!" (H.show());
+      assert (not (Pending.mem equal p)); (* costly! TODO remove *)
+      Pending.insert p;
+      if verbose then say "      point %s inserted in pending.\n%!" (show p)
+  | exception Not_found ->
+      if verbose then say "      point %s is not in the hash set.\n%!" (show p);
+      if verbose then say "      pending points: %s\n%!" (Pending.show());
+      if verbose then say "      hash set: %s\n%!" (H.show());
+      assert (Pending.mem equal p) (* costly! TODO remove *)
+
+let process_parent p =
+  (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
+  if verbose then say "    processing parent %s.\n%!" (show p);
+  if not (S.has_structure p) then
+    (* If [p] has no structure, even though it appears in a parent list,
+       then this implies that its structure must have been destroyed.
+       This point is then no longer a parent; it must be filtered out
+       of the parent list. *)
+    None
+  else begin
+    assert (not (is_canonical (S.get p)));
+    (* Note that [p] must *not* be canonicalized here, because we are
+       pretending that the above [union] operation did not yet happen,
+       and because it is unsafe to canonicalize a point that might be
+       in the hash set. *)
+    process_parent_with_structure p;
+    Some p
+  end
+
 (* [process_equation (x, y)] processes the equation [x = y] after this
    equation has been extracted out of [waiting]. It can insert new points in
    [pending]. It can remove some points from the hash set, but cannot insert
@@ -505,41 +542,7 @@ let process_equation (x, y) =
     if verbose then say "  processing parents of point %s...\n%!"
         (show victim);
     let parents = Parent.get victim in
-    let parents = List.filter_map (fun p ->
-      (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
-      if verbose then say "    processing parent %s.\n%!" (show p);
-      if not (S.has_structure p) then
-        (* If [p] has no structure, even though it appears in a parent list,
-           then this implies that its structure must have been destroyed.
-           This point is then no longer a parent; it must be filtered out
-           of the parent list. *)
-        None
-      else begin
-        assert (not (is_canonical (S.get p)));
-        (* Note that [p] must *not* be canonicalized here, because we are
-           pretending that the above [union] operation did not yet happen,
-           and because it is unsafe to canonicalize a point that might be
-           in the hash set. *)
-        match H.remove p with
-        (* If [p] or some congruent point [q] was in the hash set
-           then [p] must be inserted in [pending]. *)
-        | q ->
-            (* TODO justify why in fact [p] and [q] must be equal, not just congruent. *)
-            assert (equal p q);
-            if verbose then say "      point %s removed from the hash set.\n%!" (show q);
-            if verbose then say "      hash set: %s\n%!" (H.show());
-            assert (not (Pending.mem equal p)); (* costly! TODO remove *)
-            Pending.insert p;
-            if verbose then say "      point %s inserted in pending.\n%!" (show p);
-            Some p
-        | exception Not_found ->
-            if verbose then say "      point %s is not in the hash set.\n%!" (show p);
-            if verbose then say "      pending points: %s\n%!" (Pending.show());
-            if verbose then say "      hash set: %s\n%!" (H.show());
-            assert (Pending.mem equal p); (* costly! TODO remove *)
-            Some p
-      end
-    ) parents in
+    let parents = List.filter_map process_parent parents in
     (* The parents of the victim are now parents of the survivor. *)
     Parent.set survivor (parents @ Parent.get survivor);
     Parent.set victim []
