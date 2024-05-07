@@ -7,9 +7,17 @@ let debug =
 (* This module offers an implementation of Downey, Sethi and Tarjan's
    congruence closure algorithm (1980), hereafter referred to as DST. *)
 
+(* We have up to three notions of "equality" or "equivalence" on points, so it
+   is worth making the terminology clear. *)
+(* Two points are equal when they are the same point. (This notion of equality
+   does not change over time.) *)
 (* We say that two points are equivalent when they are (currently) in the same
    equivalence class (of the union-find algorithm). We say that two points are
    congruent when their (current) structures are equal. *)
+(* The hash set uses congruence as its built-in notion of "equivalence". So,
+   when one asks "is [x] in the hash set?" or "please remove [x] from the hash
+   set", the element that is found or removed is not necessarily [x], but can
+   be a point [y] that is (currently) congruent with [x]. *)
 
 (* Variations: *)
 (* no restriction to arity 2 *)
