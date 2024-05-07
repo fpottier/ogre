@@ -45,3 +45,11 @@
 
 * In `Makefile.monolith`, offer a way of running random tests
   on multiple cores.
+
+* Think about extensions of congruence closure:
+  + support for injective functions? `f(x) = f(y) → x = y`
+  + support for mutually exclusive functions? `f(x) = g(y) → False`
+  + support for commutative functions? `f(x, y) = f(y, x)`
+  + support for associative functions? (requires variable arity)
+    (may be tolerable in congruence closure, but will explode when rewriting?)
+  + support for contractive functions? `x = f(x) ∧ y = f(y) → x = y`
