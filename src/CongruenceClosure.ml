@@ -19,12 +19,20 @@ let debug =
    set", the element that is found or removed is not necessarily [x], but can
    be a point [y] that is (currently) congruent with [x]. *)
 
-(* Variations: *)
-(* no restriction to arity 2 *)
-(* optimized creation of fresh points with structure *)
-(* we let the union-find algorithm choose which class disappears *)
-(* deduplication of parent lists *)
-(* deduplication of structures within an equivalence class *)
+(* Variations / improvements over the DST paper: *)
+(* the paper does not make it clear that the hash set works up to congruence *)
+(* the paper does not make it clear whether the [equal]/[hash] functions that
+   are given to the hash set do or do not call [U.find] *)
+(* the DST algorithm controls the direction of the union-find edges;
+   we let the union-find algorithm choose which class disappears *)
+(* we do not impose a restriction to structures of arity 2 *)
+(* we optimize the creation of fresh points with structure *)
+(* we perform redundant structure elimination (RSE) within an equivalence class *)
+(*   which implies filtering parent lists *)
+(* the paper does not explicitly state the algorithm's key invariants; we do *)
+(* TODO check whether our invariants are strong enough to imply functional
+        correctness; how do we prove that, after stabilization, congruence
+        closure has been achieved? i.e., congruent => equivalent, I think *)
 
 (* TODO [Structure.null] means "no structure",
         which is not the same as "known structure, with arity 0". *)
