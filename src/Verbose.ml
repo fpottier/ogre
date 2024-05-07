@@ -2,7 +2,7 @@
    [true] while debugging. *)
 
 let verbose =
-  true
+  false
 
 (* The function [say] behaves like [eprintf] when [verbose] is set and has no
    effect when [verbose] is unset. *)
