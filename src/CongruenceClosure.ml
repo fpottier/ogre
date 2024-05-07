@@ -491,16 +491,10 @@ let process_parent_with_structure p =
       if verbose then say "      hash set: %s\n%!" (H.show());
       assert (Pending.mem equal p) (* costly! TODO remove *)
 
-let process_parent p =
+let process_parent p : point option =
   (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
   if verbose then say "    processing parent %s.\n%!" (show p);
-  if not (S.has_structure p) then
-    (* If [p] has no structure, even though it appears in a parent list,
-       then this implies that its structure must have been destroyed.
-       This point is then no longer a parent; it must be filtered out
-       of the parent list. *)
-    None
-  else begin
+  if S.has_structure p then begin
     assert (not (is_canonical (S.get p)));
     (* Note that [p] must *not* be canonicalized here, because we are
        pretending that the above [union] operation did not yet happen,
@@ -509,6 +503,12 @@ let process_parent p =
     process_parent_with_structure p;
     Some p
   end
+  else
+    (* If [p] has no structure, even though it appears in a parent list,
+       then this implies that its structure must have been destroyed.
+       This point is then no longer a parent; it must be filtered out
+       of the parent list. *)
+    None
 
 (* [process_equation (x, y)] processes the equation [x = y] after this
    equation has been extracted out of [waiting]. It can insert new points in
