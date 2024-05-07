@@ -50,6 +50,9 @@ let structure =
 
 let () =
 
+  let spec = point ^> structure in
+  declare "single" spec Structure.single Structure.single;
+
   let spec = point ^> point ^> structure in
   declare "pair" spec Structure.pair Structure.pair;
 
