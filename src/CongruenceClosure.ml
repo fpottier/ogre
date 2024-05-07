@@ -575,7 +575,10 @@ let[@inline] merge (x : point) (y : point) =
 
 (* -------------------------------------------------------------------------- *)
 
-(* Build [check] into the public functions. *)
+(* Build [check] into some of the public functions. *)
+
+(* [merge] inserts an equation into [waiting], and [waiting] does not influence
+   [check], so there is no need to build [check] into [merge]. *)
 
 let[@inline] fresh () =
   let x = fresh() in
@@ -586,10 +589,6 @@ let[@inline] fresh' s =
   let x = fresh' s in
   check();
   x
-
-let[@inline] merge x y =
-  merge x y;
-  check()
 
 let[@inline] stabilize() =
   stabilize();
