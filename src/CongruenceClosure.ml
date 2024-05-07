@@ -104,6 +104,14 @@ module S = struct
   let[@inline] has_structure (x : point) : bool =
     Structure.nonnull (get x)
 
+  let has_canonical_structure (x : point) : bool =
+    let s = get x in
+    Structure.nonnull s && is_canonical s
+
+  let has_noncanonical_structure (x : point) : bool =
+    let s = get x in
+    Structure.nonnull s && not (is_canonical s)
+
   let[@inline] set (x : point) (s : structure) =
     Vector.set structure (index x) s
 
@@ -259,11 +267,6 @@ module Pending = struct
   let show () =
     U.Vector.show show pending
 
-  let invariant () =
-    let elements = U.Vector.elements pending in
-    let has_duplicates = ArrayExtra.has_duplicates U.compare elements in
-    assert (not has_duplicates)
-
   let iter f =
     U.Vector.iter f pending
 
@@ -292,20 +295,11 @@ module Waiting = struct
 
 end
 
-let hash_invariant () =
-  (* For every point [x] in the hash set, [x] has some structure,
-     and this structure is canonical. *)
-  (* TODO the reverse implication is currently false, but should ideally be true. *)
-  H.iter @@ fun x ->
-    assert (S.has_structure x);
-    assert (is_canonical (S.get x))
-
-let pending_invariant () =
+let _pending_invariant () =
   (* For every point [x] in [pending], [x] has some structure,
      and this structure is non-canonical. *)
   Pending.iter @@ fun x ->
-    assert (S.has_structure x);
-    assert (not (is_canonical (S.get x)))
+    assert (S.has_noncanonical_structure x)
 
 (* We maintain the following invariant: for every point [x], if [x] has some
    structure, then either [x] is the hash set (i.e., [H.find x] succeeds and
@@ -314,37 +308,43 @@ let pending_invariant () =
    of [x]: if this structure is canonical then [x] is in the hash set,
    otherwise [x] is in [pending]. *)
 
+(* Conversely, every point in the hash set or in [pending] has some structure. *)
+
 (* When [pending] is empty, this invariant implies that every point [x] that
    has some structure must be in the hash set and must have canonical
    structure. Furthermore, because the hash set cannot contain two distinct
    yet congruent points, this implies that when [pending] is empty, no two
    distinct points can have the same structure. *)
 
-let coverage () =
-  (* For every point [x], if [x] has some structure then it must be in the
-     hash set or in [pending]. *)
-  (* TODO quadratic! could be more efficiently implemented by iterating
-     over the hash set and pending, marking all points, then checking
-     that every point with structure is marked. Could check, at the
-     same time, absence of duplicates in [pending]. *)
-  U.iter @@ fun x ->
-    if S.has_structure x then
-      if is_canonical (S.get x) then
-        assert (H.mem equal x)
-      else
-        assert (Pending.mem equal x)
-
 let check () =
-  if debug then begin
-    let n = U.population() in
-    assert (S.length() = n);
-    assert (Parent.length() = n);
-    Pending.invariant();
-    pending_invariant();
-    hash_invariant();
-    coverage();
-    ()
+  let n = U.population() in
+  assert (S.length() = n);
+  assert (Parent.length() = n);
+  let marked = Array.make n false in
+  let mark x =
+    (* No point must appear twice in [pending], or twice in the hash set
+       (but that is impossible by construction of the hash set), or both
+       in the hash set and in [pending]. *)
+    assert (not marked.(index x));
+    marked.(index x) <- true
+  in
+  H.iter begin fun x ->
+    assert (S.has_canonical_structure x);
+    mark x
+  end;
+  Pending.iter begin fun x ->
+    assert (S.has_noncanonical_structure x);
+    mark x
+  end;
+  (* Now, check that every point with some structure is marked. This ensures
+     that every such point is either in the hash set or pending. *)
+  U.iter begin fun x ->
+    if S.has_structure x then
+      assert marked.(index x)
   end
+
+let[@inline] check () =
+  if debug then check()
 
 (* -------------------------------------------------------------------------- *)
 
