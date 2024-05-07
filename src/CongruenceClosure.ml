@@ -145,9 +145,6 @@ module V = struct
 
 end
 
-let congruent =
-  V.equal
-
 (* Distinct points in an equivalence class may carry distinct structure.
    This is how we record that a single equivalence class can be associated
    with several different structures.
@@ -526,24 +523,20 @@ let process_equation (x, y) =
         match H.remove p with
         (* If [p] or some congruent point [q] was in the hash set
            then [p] must be inserted in [pending]. *)
-        (* TODO discuss whether one could insert [q] instead, or both *)
         | q ->
-            assert (congruent p q);
+            (* TODO justify why in fact [p] and [q] must be equal, not just congruent. *)
+            assert (equal p q);
             if verbose then say "      point %s removed from the hash set.\n%!" (show q);
             if verbose then say "      hash set: %s\n%!" (H.show());
-            assert (not (Pending.mem equal p)); (* costly! *)
+            assert (not (Pending.mem equal p)); (* costly! TODO remove *)
             Pending.insert p;
             if verbose then say "      point %s inserted in pending.\n%!" (show p);
-            if not (equal p q) then begin
-              Pending.insert q;
-              if verbose then say "      point %s inserted in pending.\n%!" (show q);
-            end;
             Some p
         | exception Not_found ->
             if verbose then say "      point %s is not in the hash set.\n%!" (show p);
             if verbose then say "      pending points: %s\n%!" (Pending.show());
             if verbose then say "      hash set: %s\n%!" (H.show());
-            assert (Pending.mem equal p); (* costly! *)
+            assert (Pending.mem equal p); (* costly! TODO remove *)
             Some p
       end
     ) parents in
@@ -568,6 +561,10 @@ let stabilize () =
     process_equations();
     process_points();
   done
+  (* TODO are there better strategies than "all equations first, all points
+     next, repeat"? Some work might be saved if a point is renumbered several
+     times before this is propagated to its parents. Prioritize equations
+     over points? *)
 
 let[@inline] merge (x : point) (y : point) =
   (* TODO may wish to test whether [x] and [y] are already equivalent *)
