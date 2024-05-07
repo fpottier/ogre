@@ -7,7 +7,7 @@
 * FlatUnionFind: add a compaction functor,
   creating a new UnionFind instance.
 
-* FlatHashSet: do we need variants of `add` and `remove` which indicate which
+* FlatHashSet: do we need a variant of `add` that indicates which
   equivalent value was found?
 
 * FlatHashSet: set up a benchmark. Compare with `Hashtbl`.
@@ -41,6 +41,7 @@
 * Benchmark big arrays versus ordinary arrays,
   for reading and for writing.
 
-* Benchmark deferred rebuilding (Willsey et al.)
-  versus eager rebuilding (Downey, Sethi, Tarjan).
-  For eager rebuilding, the `pending` list should be a FIFO.
+* Toplevel: register printers of type `Format.formatter -> t -> unit`.
+
+* In `Makefile.monolith`, offer a way of running random tests
+  on multiple cores.
