@@ -57,6 +57,7 @@ module Structure = struct
   exception Violation
 
   let forall p s =
+    assert debug;
     try
       iter (fun x -> if not (p x) then raise Violation) s;
       true
@@ -95,9 +96,10 @@ type structure =
   point Structure.t
 
 let is_canonical (s : structure) : bool =
+  assert debug;
   Structure.forall U.is_representative s
 
-let canonicalize (s : structure) : structure =
+let[@inline] canonicalize (s : structure) : structure =
   Structure.map U.find s
 
 module S = struct
@@ -106,6 +108,7 @@ module S = struct
     Vector.create Structure.null
 
   let[@inline] length () =
+    assert debug;
     Vector.length structure
 
   let[@inline] hash (s : structure) =
@@ -121,23 +124,17 @@ module S = struct
     Structure.nonnull (get x)
 
   let has_canonical_structure (x : point) : bool =
+    assert debug;
     let s = get x in
     Structure.nonnull s && is_canonical s
 
   let has_noncanonical_structure (x : point) : bool =
+    assert debug;
     let s = get x in
     Structure.nonnull s && not (is_canonical s)
 
   let[@inline] set (x : point) (s : structure) =
     Vector.set structure (index x) s
-
-  (* This function must not be applied to a point that is in the hash set,
-     as that would change its key and break the hash set. *)
-  let canonicalize (x : point) =
-    let s = get x in
-    let s' = canonicalize s in
-    assert (not (equal s s')); (* TODO explain *)
-    set x s'
 
   let[@inline] push (s : structure) =
     Vector.push structure s
@@ -487,9 +484,13 @@ let process_point x =
   if verbose then say "Processing point %s.\n%!" (show x);
   if verbose then say "        current structure is %s.\n%!" (S.show (S.get x));
   (* [x] has just been extracted out of [pending], so [x] cannot be in the
-     hash set. Thus, it is safe to canonicalize [x]. *)
+     hash set. Thus, it is safe to change [x]'s structure; this will not
+     break the hash set. *)
   assert (not (H.mem x));
-  S.canonicalize x;
+  let s = S.get x in
+  let s' = canonicalize s in
+  assert (not (S.equal s s')); (* [x] has been extracted out of [pending], so its structure is not canonical *)
+  S.set x s';
   if verbose then say "  canonicalized structure is %s.\n%!" (S.show (S.get x));
   (* TODO replace [H.find;H.add_absent] with a single call *)
   match H.find x with
@@ -547,7 +548,7 @@ let[@inline] process_parent survivor p =
   (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
   if verbose then say "    processing parent %s.\n%!" (show p);
   if S.has_structure p then begin
-    assert (not (is_canonical (S.get p)));
+    if debug then assert (not (is_canonical (S.get p)));
     (* Note that [p] must *not* be canonicalized here, because we are
        pretending that the above [union] operation did not yet happen,
        and because it is unsafe to canonicalize a point that might be
