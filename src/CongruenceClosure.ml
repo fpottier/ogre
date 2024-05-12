@@ -188,8 +188,7 @@ module H = struct
   let[@inline] find (x : point) : point =
     HashSet.find h x
 
-  (* TODO remove [equal] parameter *)
-  let mem equal (x : point) : bool =
+  let mem (x : point) : bool =
     match find x with y -> equal x y | exception Not_found -> false
 
   let[@inline] add_absent (x : point) : unit =
@@ -272,8 +271,7 @@ module Pending = struct
     U.Vector.iter f pending;
     U.Vector.clear pending
 
-  (* TODO remove [equal] parameter *)
-  let mem equal (x : point) : bool =
+  let mem (x : point) : bool =
     try
       let (_ : int) = U.Vector.find (equal x) pending in
       true
@@ -352,6 +350,8 @@ let check () =
     if S.has_structure x then
       assert marked.(index x)
   end
+
+(* TODO express an invariant about [parent] *)
 
 let[@inline] check () =
   if debug then check()
@@ -446,7 +446,7 @@ let process_point x =
   if verbose then say "        current structure is %s.\n%!" (S.show (S.get x));
   (* [x] has just been extracted out of [pending], so [x] cannot be in the
      hash set. Thus, it is safe to canonicalize [x]. *)
-  assert (not (H.mem equal x));
+  assert (not (H.mem x));
   S.canonicalize x;
   if verbose then say "  canonicalized structure is %s.\n%!" (S.show (S.get x));
   (* TODO replace [H.find;H.add_absent] with a single call *)
@@ -492,14 +492,14 @@ let process_parent_with_structure p =
       assert (equal p q);
       if verbose then say "      point %s removed from the hash set.\n%!" (show q);
       if verbose then say "      hash set: %s\n%!" (H.show());
-      assert (not (Pending.mem equal p)); (* costly! TODO remove *)
+      assert (not (Pending.mem p)); (* costly! TODO remove *)
       Pending.insert p;
       if verbose then say "      point %s inserted in pending.\n%!" (show p)
   | exception Not_found ->
       if verbose then say "      point %s is not in the hash set.\n%!" (show p);
       if verbose then say "      pending points: %s\n%!" (Pending.show());
       if verbose then say "      hash set: %s\n%!" (H.show());
-      assert (Pending.mem equal p) (* costly! TODO remove *)
+      assert (Pending.mem p) (* costly! TODO remove *)
 
 let process_parent p : point option =
   (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
