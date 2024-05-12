@@ -311,12 +311,6 @@ module Waiting = struct
 
 end
 
-let _pending_invariant () =
-  (* For every point [x] in [pending], [x] has some structure,
-     and this structure is non-canonical. *)
-  Pending.iter @@ fun x ->
-    assert (S.has_noncanonical_structure x)
-
 (* We maintain the following invariant: for every point [x], if [x] has some
    structure, then either [x] is the hash set (i.e., [H.find x] succeeds and
    returns [x]), or [x] is in [pending]. Furthermore, these two disjuncts are
