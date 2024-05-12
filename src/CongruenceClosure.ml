@@ -205,40 +205,73 @@ module H = struct
 
 end
 
+(* The submodule [P] implements the data structure "list of parents". This is
+   an unordered list, that is, a multiset. Its elements are points. *)
+
+(* At the moment, a simple immutable data structure is used, namely: a plain
+   linked list. However, one could also use a mutable data structure, such as
+   a vector. TODO benchmark *)
+
+(* List concatenation, or multiset union, is not needed. When two equivalence
+   classes are merged, the parent list of the victim is scanned; each parent
+   is either discarded or moved to the parent list of the survivor. *)
+
+module P = struct
+
+  type parents =
+    point list
+
+  (* The [dummy] parent list is used to fill empty slots in the parent
+     vector. It is never read, so it can be an arbitrary value of type
+     [parents]. *)
+  let dummy : parents =
+    []
+
+  (* [empty] is an empty parent list. *)
+  let empty : parents =
+    []
+
+  (* [insert x parents] inserts the point [x] into the parent list
+     [parents]. It returns a new parent list. *)
+  let[@inline] insert (x : point) (parents : parents) : parents =
+    x :: parents
+
+  let[@inline] iter (f : point -> unit) (parents : parents) =
+    List.iter f parents
+
+end
+
 (* The parent list of the point [x], where [x] is a representative point,
    lists all points whose structure includes a point in the equivalence class
    of [x]. *)
 
 module Parent = struct
 
-  (* TODO what list data structure for parent lists?
-          avoid costly concatenation *)
+  open P
 
-  let parent =
-    Vector.create []
+  let parent : parents Vector.vector =
+    Vector.create dummy
 
   let[@inline] length () =
     Vector.length parent
 
   let[@inline] push () =
-    Vector.push parent []
+    Vector.push parent empty
 
-  let[@inline] get (x : point) : point list =
+  let[@inline] get (x : point) : parents =
     Vector.get parent (index x)
 
-  let[@inline] set (x : point) (parents : point list) =
+  let[@inline] set (x : point) (parents : parents) =
     Vector.set parent (index x) parents
 
   let[@inline] add (x : point) (parent : point) =
-    set x (parent :: get x)
+    set x (insert parent (get x))
 
-(* TODO
-  let[@inline] transfer (x : point) (y : point) =
-    assert (not (U.is_representative x));
-    assert (U.is_representative y);
-    set y (get x @ get y);
-    set x []
- *)
+  let[@inline] iter (x : point) (f : point -> unit) =
+    iter f (get x)
+
+  let[@inline] kill (x : point) =
+    set x dummy
 
 end
 
@@ -309,6 +342,14 @@ module Waiting = struct
 
 end
 
+let parent_invariant () =
+  U.iter @@ fun x ->
+    if U.is_representative x then begin
+      (* TODO check [x]'s parent list *)
+    end
+    else
+      assert (Parent.get x == P.dummy)
+
 (* We maintain the following invariant: for every point [x], if [x] has some
    structure, then either [x] is the hash set (i.e., [H.find x] succeeds and
    returns [x]), or [x] is in [pending]. Furthermore, these two disjuncts are
@@ -349,7 +390,8 @@ let check () =
   U.iter begin fun x ->
     if S.has_structure x then
       assert marked.(index x)
-  end
+  end;
+  parent_invariant()
 
 (* TODO express an invariant about [parent] *)
 
@@ -483,7 +525,7 @@ let process_points () =
   Pending.iter_and_clear process_point;
   assert (Pending.is_empty())
 
-let process_parent_with_structure p =
+let[@inline] process_parent_with_structure p =
   match H.remove p with
   (* If [p] or some congruent point [q] was in the hash set
      then [p] must be inserted in [pending]. *)
@@ -501,7 +543,7 @@ let process_parent_with_structure p =
       if verbose then say "      hash set: %s\n%!" (H.show());
       assert (Pending.mem p) (* costly! TODO remove *)
 
-let process_parent p : point option =
+let[@inline] process_parent survivor p =
   (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
   if verbose then say "    processing parent %s.\n%!" (show p);
   if S.has_structure p then begin
@@ -511,14 +553,14 @@ let process_parent p : point option =
        and because it is unsafe to canonicalize a point that might be
        in the hash set. *)
     process_parent_with_structure p;
-    Some p
+    Parent.add survivor p (* TODO sequence of calls to [Parent.add] could be optimized *)
   end
   else
     (* If [p] has no structure, even though it appears in a parent list,
        then this implies that its structure must have been destroyed.
        This point is then no longer a parent; it must be filtered out
        of the parent list. *)
-    None
+    ()
 
 (* [process_equation (x, y)] processes the equation [x = y] after this
    equation has been extracted out of [waiting]. It can insert new points in
@@ -549,13 +591,13 @@ let process_equation (x, y) =
         (show survivor) (show victim);
     (* The parents of the victim must now be taken out of the hash set,
        if they appear in it, and inserted into [pending]. *)
+    (* The parents of the victim are now parents of the survivor. *)
     if verbose then say "  processing parents of point %s...\n%!"
         (show victim);
-    let parents = Parent.get victim in
-    let parents = List.filter_map process_parent parents in
-    (* The parents of the victim are now parents of the survivor. *)
-    Parent.set survivor (parents @ Parent.get survivor);
-    Parent.set victim []
+    Parent.iter victim (process_parent survivor);
+    Parent.kill victim
+      (* TODO should the parent list of the victim or survivor be
+              deduplicated? *)
   end
 
 (* [process_equations()] processes every equation in the [waiting] queue. It
