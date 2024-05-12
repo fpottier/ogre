@@ -50,22 +50,6 @@ end
 
 module Make (Structure : STRUCTURE) () = struct
 
-module Structure = struct
-
-  include Structure
-
-  exception Violation
-
-  let forall p s =
-    assert debug;
-    try
-      iter (fun x -> if not (p x) then raise Violation) s;
-      true
-    with Violation ->
-      false
-
-end
-
 (* -------------------------------------------------------------------------- *)
 
 module U =
@@ -95,12 +79,45 @@ let show (x : point) =
 type structure =
   point Structure.t
 
-let is_canonical (s : structure) : bool =
-  assert debug;
-  Structure.forall U.is_representative s
+module Structure = struct
 
-let[@inline] canonicalize (s : structure) : structure =
-  Structure.map U.find s
+  let null =
+    Structure.null
+
+ let nonnull =
+   Structure.nonnull
+
+  let[@inline] hash (s : structure) =
+    Structure.hash index s
+
+  let[@inline] equal (s1 : structure) (s2 : structure) =
+    Structure.equal equal s1 s2
+
+  let iter =
+    Structure.iter
+
+  let show (s : structure) =
+    Structure.show show s
+
+  let[@inline] canonicalize (s : structure) : structure =
+    Structure.map U.find s
+
+  exception Violation
+
+  let forall p s =
+    assert debug;
+    try
+      Structure.iter (fun x -> if not (p x) then raise Violation) s;
+      true
+    with Violation ->
+      false
+
+  let is_canonical (s : structure) : bool =
+    assert debug;
+    assert (nonnull s);
+    forall U.is_representative s
+
+end
 
 module S = struct
 
@@ -111,27 +128,11 @@ module S = struct
     assert debug;
     Vector.length structure
 
-  let[@inline] hash (s : structure) =
-    Structure.hash index s
-
-  let[@inline] equal (s1 : structure) (s2 : structure) =
-    Structure.equal equal s1 s2
-
   let[@inline] get (x : point) : structure =
     Vector.get structure (index x)
 
   let[@inline] has_structure (x : point) : bool =
     Structure.nonnull (get x)
-
-  let has_canonical_structure (x : point) : bool =
-    assert debug;
-    let s = get x in
-    Structure.nonnull s && is_canonical s
-
-  let has_noncanonical_structure (x : point) : bool =
-    assert debug;
-    let s = get x in
-    Structure.nonnull s && not (is_canonical s)
 
   let[@inline] set (x : point) (s : structure) =
     Vector.set structure (index x) s
@@ -142,8 +143,15 @@ module S = struct
   let[@inline] drop () =
     Vector.drop structure
 
-  let show (s : structure) =
-    Structure.show show s
+  let has_canonical_structure (x : point) : bool =
+    assert debug;
+    let s = get x in
+    Structure.nonnull s && Structure.is_canonical s
+
+  let has_noncanonical_structure (x : point) : bool =
+    assert debug;
+    let s = get x in
+    Structure.nonnull s && not (Structure.is_canonical s)
 
 end
 
@@ -157,12 +165,12 @@ module V = struct
     point
 
   let[@inline] hash (x : point) =
-    S.hash (S.get x)
+    Structure.hash (S.get x)
 
   (* [equal x1 x2] determines whether the points [x1] and [x2] are congruent,
      that is, whether they have the same structure.  *)
   let[@inline] equal (x1 : point) (x2 : point) =
-    S.equal (S.get x1) (S.get x2)
+    Structure.equal (S.get x1) (S.get x2)
 
 end
 
@@ -420,9 +428,9 @@ let fresh' (s : structure) : point =
   assert (Structure.nonnull s);
   assert (Pending.is_empty());
   if verbose then say "Considering point creation request (with structure).\n%!";
-  if verbose then say "  requested structure is %s.\n%!" (S.show s);
-  let s = canonicalize s in
-  if verbose then say "  canonical structure is %s.\n%!" (S.show s);
+  if verbose then say "  requested structure is %s.\n%!" (Structure.show s);
+  let s = Structure.canonicalize s in
+  if verbose then say "  canonical structure is %s.\n%!" (Structure.show s);
   (* There is no way of querying the hash set with the structure [s].
      To do so, we must first create a point [x] with structure [s].
      Then, we can query the hash set about [x]. *)
@@ -432,7 +440,7 @@ let fresh' (s : structure) : point =
      structure already exists. *)
   match H.find x with
   | x' ->
-      assert (S.equal s (S.get x'));
+      assert (Structure.equal s (S.get x'));
       (* A point [x'] with the desired structure already exists.
          Undo the creation of [x], and return [x']. *)
       U.drop x;
@@ -482,16 +490,16 @@ let fresh' (s : structure) : point =
 
 let process_point x =
   if verbose then say "Processing point %s.\n%!" (show x);
-  if verbose then say "        current structure is %s.\n%!" (S.show (S.get x));
+  if verbose then say "        current structure is %s.\n%!" (Structure.show (S.get x));
   (* [x] has just been extracted out of [pending], so [x] cannot be in the
      hash set. Thus, it is safe to change [x]'s structure; this will not
      break the hash set. *)
   assert (not (H.mem x));
   let s = S.get x in
-  let s' = canonicalize s in
-  assert (not (S.equal s s')); (* [x] has been extracted out of [pending], so its structure is not canonical *)
+  let s' = Structure.canonicalize s in
+  assert (not (Structure.equal s s')); (* [x] has been extracted out of [pending], so its structure is not canonical *)
   S.set x s';
-  if verbose then say "  canonicalized structure is %s.\n%!" (S.show (S.get x));
+  if verbose then say "  canonicalized structure is %s.\n%!" (Structure.show (S.get x));
   (* TODO replace [H.find;H.add_absent] with a single call *)
   match H.find x with
   | exception Not_found ->
@@ -502,7 +510,7 @@ let process_point x =
   | y ->
       (* Some point [y], whose structure is the same as the structure
          of [x], is in the hash set. *)
-      assert (S.equal (S.get x) (S.get y));
+      assert (Structure.equal (S.get x) (S.get y));
       if verbose then say "  found point %s in the hash set.\n%!" (show y);
       (* Because [x] is not in the hash set, [x] and [y] must be distinct points. *)
       assert (not (equal x y));
@@ -548,7 +556,7 @@ let[@inline] process_parent survivor p =
   (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
   if verbose then say "    processing parent %s.\n%!" (show p);
   if S.has_structure p then begin
-    if debug then assert (not (is_canonical (S.get p)));
+    if debug then assert (not (Structure.is_canonical (S.get p)));
     (* Note that [p] must *not* be canonicalized here, because we are
        pretending that the above [union] operation did not yet happen,
        and because it is unsafe to canonicalize a point that might be
