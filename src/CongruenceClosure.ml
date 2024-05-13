@@ -34,15 +34,17 @@ let debug =
         correctness; how do we prove that, after stabilization, congruence
         closure has been achieved? i.e., congruent => equivalent, I think *)
 
-(* TODO [Structure.null] means "no structure",
-        which is not the same as "known structure, with arity 0". *)
+(* -------------------------------------------------------------------------- *)
+
+(* The congruence closure algorithm is parameterized over the structure of
+   terms. *)
 
 module type STRUCTURE = sig
   type 'a t
   val null    : 'a t
   val nonnull : 'a t -> bool
-  val hash    : ('a -> int) -> ('a t -> int)
   val equal   : ('a -> 'a -> bool) -> ('a t -> 'a t -> bool)
+  val hash    : ('a -> int) -> ('a t -> int)
   val iter    : ('a -> unit) -> 'a t -> unit
   val map     : ('a -> 'b) -> 'a t -> 'b t
   val show    : ('a -> string) -> 'a t -> string
