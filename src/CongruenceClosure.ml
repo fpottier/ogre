@@ -1,4 +1,3 @@
-open Printf
 open Verbose
 
 (* This module offers an implementation of Downey, Sethi and Tarjan's
@@ -17,6 +16,8 @@ open Verbose
    be a point [y] that is (currently) congruent with [x]. *)
 
 (* Variations / improvements over the DST paper: *)
+(* the paper refers to a single data structure, the "signature table",
+   whereas we distinguish the hash set [H] and the structure table [S] *)
 (* the paper does not make it clear that the hash set works up to congruence *)
 (* the paper does not make it clear whether the [equal]/[hash] functions that
    are given to the hash set do or do not call [U.find] *)
@@ -83,72 +84,104 @@ type index =
 let[@inline] index (x : point) : index =
   (x : point :> index)
 
-let show (x : point) =
-  sprintf "%d" (index x)
+let show =
+  U.show
 
 (* [equal] determines whether two points are the same point. *)
 
 let equal =
   U.equal
 
-(* [equiv] determines whether two points lie in the same equivalence class. *)
+(* [equiv] determines whether two points (currently) lie in the same
+   equivalence class. *)
 
 let equiv =
   U.equiv
 
+(* A point is (currently) "canonical" if it is (currently) the representative
+   element of its equivalence class. *)
+
+let is_canonical =
+  U.is_representative
+
 (* -------------------------------------------------------------------------- *)
+
+(* We manipulate structures whose leaves are points. We refer to them simply
+   as "structures". *)
+
+(* In the DST paper, they are referred to as "signatures". The paper assumes
+   that there is just one function symbol of arity 1 and one function symbol
+   of arity 2, so "each signature is either a single integer or an ordered
+   pair of integers" (page 760). *)
 
 type structure =
   point Structure.t
 
+(* We specialize the module [Structure] to the case where leaves are points. *)
+
+(* We refer to the leaves also as children. *)
+
+(* This new module shadows the functor parameter by the same name. *)
+
 module Structure = struct
 
-  let null =
+  let null : structure =
     Structure.null
 
- let nonnull =
+ let nonnull : structure -> bool =
    Structure.nonnull
 
-  let[@inline] hash (s : structure) =
-    Structure.hash index s
-
   let[@inline] equal (s1 : structure) (s2 : structure) =
-    Structure.equal equal s1 s2
+    Structure.equal U.equal s1 s2
 
-  let iter =
+  let[@inline] hash (s : structure) =
+    Structure.hash U.hash s
+
+  let iter : (point -> unit) -> structure -> unit =
     Structure.iter
 
+  let map : (point -> point) -> structure -> structure =
+    Structure.map
+
   let show (s : structure) =
-    Structure.show show s
+    Structure.show U.show s
 
-  let[@inline] canonicalize (s : structure) : structure =
-    Structure.map U.find s
-
-  exception Violation
+  (* [forall] can be defined in terms of [iter]. This is a little clumsy,
+     but removes the need for the user to provide [forall]. This function
+     is used only while debugging. *)
 
   let forall p s =
     debug_only();
+    let exception Violation in
     try
-      Structure.iter (fun x -> if not (p x) then raise Violation) s;
+      iter (fun x -> if not (p x) then raise Violation) s;
       true
     with Violation ->
       false
 
+  (**[is_canonical s] determines whether the structure [s] is currently
+     canonical, that is, whether every child is currently canonical. The
+     structure [s] must be nonnull. This function is used only while
+     debugging. *)
   let is_canonical (s : structure) : bool =
     debug_only();
     assert (nonnull s);
-    forall U.is_representative s
+    forall is_canonical s
+
+  (**[canonicalize s] returns a canonical form of the structure [s]. This
+     canonical form is obtained by applying the function [U.find] to every
+     child. *)
+  let[@inline] canonicalize (s : structure) : structure =
+    map U.find s
 
 end
+
+(* -------------------------------------------------------------------------- *)
 
 module S = struct
 
   let structure =
     Vector.create Structure.null
-
-  let[@inline] length () =
-    debug_only();
-    Vector.length structure
 
   let[@inline] get (x : point) : structure =
     Vector.get structure (index x)
@@ -165,6 +198,10 @@ module S = struct
   let[@inline] drop () =
     Vector.drop structure
 
+  let[@inline] length () =
+    debug_only();
+    Vector.length structure
+
   let has_canonical_structure (x : point) : bool =
     debug_only();
     let s = get x in
@@ -176,6 +213,8 @@ module S = struct
     Structure.nonnull s && not (Structure.is_canonical s)
 
 end
+
+(* -------------------------------------------------------------------------- *)
 
 (* The functions [V.hash] and [V.equal] do not use [U.find], so the notion of
    hashing and equivalence used by the hash set are not affected by unions.
@@ -225,7 +264,7 @@ module H = struct
     HashSet.remove h x
 
   let show () =
-    HashSet.show show h
+    HashSet.show U.show h
 
   let iter f =
     HashSet.iter f h
@@ -344,7 +383,7 @@ module Pending = struct
       false
 
   let show () =
-    U.Vector.show show pending
+    U.Vector.show U.show pending
 
   let iter f =
     U.Vector.iter f pending
@@ -376,7 +415,7 @@ end
 
 let parent_invariant () =
   U.iter @@ fun x ->
-    if U.is_representative x then begin
+    if is_canonical x then begin
       (* TODO check [x]'s parent list *)
     end
     else
@@ -621,8 +660,8 @@ let process_equation (x, y) =
        which we must now merge. One of [x] and [y] will be the victim;
        the other will be the survivor. *)
     let survivor = U.union x y in
-    let victim = if U.is_representative x then y else x in
-    assert (not (U.is_representative victim));
+    let victim = if is_canonical x then y else x in
+    assert (not (is_canonical victim));
     if verbose then say "  survivor is %s, victim is %s.\n%!"
         (show survivor) (show victim);
     (* The parents of the victim must now be taken out of the hash set,
