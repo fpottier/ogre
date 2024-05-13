@@ -71,7 +71,8 @@
   be used (e.g., eliminate duplicates only once in a while). Benchmark.
 
 * Decide whether parent lists should be immutable linked lists, mutable
-  vectors, immutable sets, or mutable sets.
+  vectors, immutable sets, or mutable sets. Benchmark. (This is related
+  to the previous item.)
 
 * There is no way for the user to enumerate the inhabitants of a class that
   carry some structure. In other words, there is no way of enumerating the
