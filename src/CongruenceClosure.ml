@@ -16,8 +16,10 @@ open Verbose
    be a point [y] that is (currently) congruent with [x]. *)
 
 (* Variations / improvements over the DST paper: *)
-(* the paper refers to a single data structure, the "signature table",
-   whereas we distinguish the hash set [H] and the structure table [S] *)
+(* the paper refers has an immutable graph and a single data structure, the "signature table",
+   whereas we distinguish the hash set [H] and the structure table [S], and the structure table
+   is mutable for two reasons: 1- structures can be canonicalized; 2- the structure of a point
+   can be destroyed (RSE). *)
 (* the paper does not make it clear that the hash set works up to congruence *)
 (* the paper does not make it clear whether the [equal]/[hash] functions that
    are given to the hash set do or do not call [U.find] *)
@@ -177,6 +179,15 @@ module Structure = struct
 end
 
 (* -------------------------------------------------------------------------- *)
+
+(* We set up a "structure table", that is, a mapping of points to structures. *)
+
+(* A point receives an initial structure (which may be null) when it is
+   created. Later on, the structure of this point can be updated in two
+   circumstances. First, when the algorithm processes a pending point, its
+   structure is canonicalized. Second, when the algorithm discovers that two
+   points in the same equivalence class carry the same structure, one of the
+   two structures is destroyed (replaced with a null structure). *)
 
 module S = struct
 
