@@ -1,9 +1,6 @@
 open Printf
 open Verbose
 
-let debug =
-  not Profile.release
-
 (* This module offers an implementation of Downey, Sethi and Tarjan's
    congruence closure algorithm (1980), hereafter referred to as DST. *)
 
@@ -36,6 +33,23 @@ let debug =
 
 (* -------------------------------------------------------------------------- *)
 
+(* The flag [debug] is automatically set to [true] in development builds (so,
+   debugging code is present while testing) and to [false] in release builds. *)
+
+(* Most uses of [assert] are protected by [if debug], so they are erased in
+   release builds. *)
+
+let debug =
+  not Profile.release
+
+(* A call [debug_only()] is used to mark a piece of code that will not be
+   executed (and should disappear) in release builds. *)
+
+let[@inline] debug_only () =
+  assert debug
+
+(* -------------------------------------------------------------------------- *)
+
 (* The algorithm is parameterized over the structure of terms. *)
 
 module type STRUCTURE = sig
@@ -58,8 +72,7 @@ module Make (Structure : STRUCTURE) () = struct
 module U =
   FlatUnionFind.Make()
 
-(* Thus, a point is a union-find point, and an index is the underlying integer
-   value. *)
+(* A point is a union-find point. An index is the underlying integer value. *)
 
 type point =
   U.point
@@ -67,17 +80,21 @@ type point =
 type index =
   int
 
-let equal =
-  U.equal
-
-let equiv =
-  U.equiv
-
 let[@inline] index (x : point) : index =
   (x : point :> index)
 
 let show (x : point) =
   sprintf "%d" (index x)
+
+(* [equal] determines whether two points are the same point. *)
+
+let equal =
+  U.equal
+
+(* [equiv] determines whether two points lie in the same equivalence class. *)
+
+let equiv =
+  U.equiv
 
 (* -------------------------------------------------------------------------- *)
 
@@ -110,7 +127,7 @@ module Structure = struct
   exception Violation
 
   let forall p s =
-    assert debug;
+    debug_only();
     try
       Structure.iter (fun x -> if not (p x) then raise Violation) s;
       true
@@ -118,7 +135,7 @@ module Structure = struct
       false
 
   let is_canonical (s : structure) : bool =
-    assert debug;
+    debug_only();
     assert (nonnull s);
     forall U.is_representative s
 
@@ -130,7 +147,7 @@ module S = struct
     Vector.create Structure.null
 
   let[@inline] length () =
-    assert debug;
+    debug_only();
     Vector.length structure
 
   let[@inline] get (x : point) : structure =
@@ -149,12 +166,12 @@ module S = struct
     Vector.drop structure
 
   let has_canonical_structure (x : point) : bool =
-    assert debug;
+    debug_only();
     let s = get x in
     Structure.nonnull s && Structure.is_canonical s
 
   let has_noncanonical_structure (x : point) : bool =
-    assert debug;
+    debug_only();
     let s = get x in
     Structure.nonnull s && not (Structure.is_canonical s)
 

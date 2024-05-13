@@ -3,13 +3,11 @@
 (* The flag [debug] is automatically set to [true] in development builds (so,
    debugging code is present while testing) and to [false] in release builds. *)
 
-(* Every use of [assert] must be protected by [if debug], so it is erased in
+(* Most uses of [assert] are protected by [if debug], so they are erased in
    release builds. *)
 
-open Profile
-
 let debug =
-  not release
+  not Profile.release
 
 (* -------------------------------------------------------------------------- *)
 
