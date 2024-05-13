@@ -236,7 +236,7 @@ module S = struct
 
   (**[length()] returns the current length of the structure table. This
      function is used only while debugging. *)
-  let[@inline] length () =
+  let length () =
     debug_only();
     Vector.length structure
 
@@ -420,12 +420,6 @@ module Pending = struct
   let pending =
     U.Vector.create()
 
-  let[@inline] length () =
-    U.Vector.length pending
-
-  let[@inline] is_empty () =
-    U.Vector.is_empty pending
-
   let[@inline] insert (x : point) =
     U.Vector.push pending x
 
@@ -433,17 +427,27 @@ module Pending = struct
     U.Vector.iter f pending;
     U.Vector.clear pending
 
+  let show () =
+    U.Vector.show U.show pending
+
+  let length () =
+    debug_only();
+    U.Vector.length pending
+
+  let is_empty () =
+    debug_only();
+    U.Vector.is_empty pending
+
   let mem (x : point) : bool =
+    debug_only();
     try
       let (_ : int) = U.Vector.find (equal x) pending in
       true
     with Not_found ->
       false
 
-  let show () =
-    U.Vector.show U.show pending
-
   let iter f =
+    debug_only();
     U.Vector.iter f pending
 
 end
