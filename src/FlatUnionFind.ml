@@ -136,6 +136,9 @@ let compare =
 let hash =
   Int.hash
 
+let show (x : point) =
+  Printf.sprintf "%d" (x :> int)
+
 (* [equiv x y] could be implemented as [equal (find x) (find y)].
    Here is a supposedly more efficient implementation. *)
 

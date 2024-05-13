@@ -54,6 +54,9 @@ module Make () : sig
   (**[hash] is a hash function on points. *)
   val hash : point -> int
 
+  (**[show x] produces a human-readable representation of the point [x]. *)
+  val show : point -> string
+
   (**[equiv x y] determines whether [x] and [y] are equivalent,
      that is, whether they are members of the same equivalence
      class. (If they are now, then they will be forever.) *)
