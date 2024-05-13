@@ -36,8 +36,7 @@ let debug =
 
 (* -------------------------------------------------------------------------- *)
 
-(* The congruence closure algorithm is parameterized over the structure of
-   terms. *)
+(* The algorithm is parameterized over the structure of terms. *)
 
 module type STRUCTURE = sig
   type 'a t
@@ -54,8 +53,13 @@ module Make (Structure : STRUCTURE) () = struct
 
 (* -------------------------------------------------------------------------- *)
 
+(* We create one instance of the union-find data structure. *)
+
 module U =
   FlatUnionFind.Make()
+
+(* Thus, a point is a union-find point, and an index is the underlying integer
+   value. *)
 
 type point =
   U.point
@@ -75,8 +79,7 @@ let[@inline] index (x : point) : index =
 let show (x : point) =
   sprintf "%d" (index x)
 
-(* TODO there is no way of enumerating the inhabitants of a class
-        that carry some structure. Do we need this ability? *)
+(* -------------------------------------------------------------------------- *)
 
 type structure =
   point Structure.t
