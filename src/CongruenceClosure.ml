@@ -184,13 +184,19 @@ end
 
 (* A point receives an initial structure (which may be null) when it is
    created. Later on, the structure of this point can be updated in two
-   circumstances. First, when the algorithm processes a pending point, its
-   structure is canonicalized. Second, when the algorithm discovers that two
-   points in the same equivalence class carry the same structure, one of the
-   two structures is destroyed (replaced with a null structure). *)
+   circumstances. First, when a pending point is processed, its structure is
+   canonicalized. Second, when the algorithm discovers that two points in the
+   same equivalence class carry the same structure, one of the two structures
+   is destroyed (RSE). *)
+
+(* Two distinct points in an equivalence class may carry distinct structures.
+   This lets us record that a single equivalence class is associated with
+   several different structures. Thus, the structure table really is a mapping
+   of points to structures -- not of equivalence classes to structures. *)
 
 module S = struct
 
+  (**This is the structure table. *)
   let structure =
     Vector.create Structure.null
 
@@ -254,30 +260,44 @@ end
 
 (* -------------------------------------------------------------------------- *)
 
-(* The functions [V.hash] and [V.equal] do not use [U.find], so the notion of
-   hashing and equivalence used by the hash set are not affected by unions.
-   This implies that [U.union] does not break the hash set's invariants. *)
+(* The module [V] serves as a parameter to [FlatHashSet.Make] (further on). It
+   defines the notion of equivalence and the hashing function used by the hash
+   set [H]. *)
+
+(* The functions [V.equal] and [V.hash] work in the same way: first, each
+   point is mapped to its structure by [S.get]; then, the structures are
+   tested for equality or hashed. *)
+
+(* Thus, the function [V.equal] determines whether two points (currently) have
+   the same structure. In other words, it determines whether two points
+   (currently) are congruent. The hashing function [V.hash] is compatible with
+   this equivalence relation. *)
+
+(* The functions [V.equal] and [V.hash] do not use [U.find], so the notion
+   of equivalence and the hashing function offered by the module [V] are
+   not affected by unions. This implies that [U.union] does not break the
+   hash set (a good property!). *)
 
 module V = struct
 
   type t =
     point
 
-  let[@inline] hash (x : point) =
-    Structure.hash (S.get x)
-
-  (* [equal x1 x2] determines whether the points [x1] and [x2] are congruent,
-     that is, whether they have the same structure.  *)
+  (**[equal x1 x2] determines whether the points [x1] and [x2] are (currently)
+     congruent, that is, whether they (currently) have the same structure. *)
   let[@inline] equal (x1 : point) (x2 : point) =
     Structure.equal (S.get x1) (S.get x2)
 
+  (**[hash x] computes a hash code for the point [x], based on its (current)
+     structure. *)
+  let[@inline] hash (x : point) =
+    Structure.hash (S.get x)
+
 end
 
-(* Distinct points in an equivalence class may carry distinct structure.
-   This is how we record that a single equivalence class can be associated
-   with several different structures.
+(* -------------------------------------------------------------------------- *)
 
-   Every point that carries some structure is entered in the hash set. So
+(* Every point that carries some structure is entered in the hash set. So
    we cannot expect the hash set to contain canonical points only, and we
    cannot expect [H.find] to produce a canonical point. *)
 
