@@ -51,6 +51,9 @@ module Make () : sig
   (**[compare] is a total order on points. *)
   val compare : point -> point -> int
 
+  (**[hash] is a hash function on points. *)
+  val hash : point -> int
+
   (**[equiv x y] determines whether [x] and [y] are equivalent,
      that is, whether they are members of the same equivalence
      class. (If they are now, then they will be forever.) *)

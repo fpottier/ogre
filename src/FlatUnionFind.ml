@@ -133,6 +133,9 @@ let equal =
 let compare =
   Int.compare
 
+let hash =
+  Int.hash
+
 (* [equiv x y] could be implemented as [equal (find x) (find y)].
    Here is a supposedly more efficient implementation. *)
 
