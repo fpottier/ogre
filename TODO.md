@@ -65,10 +65,10 @@
 
 ## CongruenceClosure
 
-* Document the two ways in which duplicate elements can appear in parent
-  lists. Note that eliminating duplicates costs time and saves time, so
-  it is not clear whether it is worthwhile. Note that a heuristic could
-  be used (e.g., eliminate duplicates only once in a while). Benchmark.
+* Document how duplicate elements can appear in parent lists (only when child
+  classes are merged). Note that eliminating duplicates costs time and saves
+  time, so it is not clear whether it is worthwhile. Note that a heuristic
+  could be used (e.g., eliminate duplicates only once in a while). Benchmark.
 
 * Decide whether parent lists should be immutable linked lists, mutable
   vectors, immutable sets, or mutable sets. Benchmark. (This is related
