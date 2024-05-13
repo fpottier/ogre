@@ -35,10 +35,15 @@
 
 ## General
 
+* Move the definitions of `debug` and `debug_only` to `Profile`,
+  and make sure that the generated code (in release mode) still
+  looks good.
+
 * How can we avoid indirections caused by layers of abstraction?
 
 * Do we really need `if debug then assert`? (If so, explain why, and use it
-  consistently.)
+  consistently.) Do we use `-noassert` in release mode? (I suppose not; we
+  want to keep certain assertions.)
 
 * Should we compile with `-unsafe` in release mode?
   Or use `unsafe_{get,set}` in selected places?
