@@ -194,30 +194,57 @@ module S = struct
   let structure =
     Vector.create Structure.null
 
-  let[@inline] get (x : point) : structure =
-    Vector.get structure (index x)
-
-  let[@inline] has_structure (x : point) : bool =
-    Structure.nonnull (get x)
-
-  let[@inline] set (x : point) (s : structure) =
-    Vector.set structure (index x) s
-
+  (**[push s] declares the existence of a new point with structure [s]. *)
   let[@inline] push (s : structure) =
     Vector.push structure s
 
+  (**[drop()] undoes the effect of the most recent call to [push]. *)
   let[@inline] drop () =
     Vector.drop structure
 
+  (**[get x] returns the current structure of the point [x]. *)
+  let[@inline] get (x : point) : structure =
+    Vector.get structure (index x)
+
+  (**[has_structure x] determines whether the point [x] currently has
+     nonnull structure. *)
+  let[@inline] has_structure (x : point) : bool =
+    Structure.nonnull (get x)
+
+  (**[set x s] sets the structure of the point [x] to [s]. This function is
+     used only in [canonicalize] and [destroy] below. *)
+  let[@inline] set (x : point) (s : structure) =
+    Vector.set structure (index x) s
+
+  (**[canonicalize x] replaces the structure of the point [x] with its
+     canonical form. (When this function is called, the structure of
+     the point [x] is not canonical.) *)
+  let[@inline] canonicalize (x : point) =
+    set x (Structure.canonicalize (get x))
+
+  (**[destroy x] overwrites the structure of the point [x] with a null
+     structure. (When this function is called, it has been determined
+     that the structure of [x] is redundant.) *)
+  let[@inline] destroy (x : point) =
+    set x Structure.null
+
+  (**[length()] returns the current length of the structure table. This
+     function is used only while debugging. *)
   let[@inline] length () =
     debug_only();
     Vector.length structure
 
+  (**[has_canonical_structure x] determines whether the current structure of
+     the point [x] is nonnull and canonical. This function is used only while
+     debugging. *)
   let has_canonical_structure (x : point) : bool =
     debug_only();
     let s = get x in
     Structure.nonnull s && Structure.is_canonical s
 
+  (**[has_noncanonical_structure x] determines whether the current structure
+     of the point [x] is nonnull and noncanonical. This function is used only
+     while debugging. *)
   let has_noncanonical_structure (x : point) : bool =
     debug_only();
     let s = get x in
@@ -571,11 +598,10 @@ let process_point x =
   (* [x] has just been extracted out of [pending], so [x] cannot be in the
      hash set. Thus, it is safe to change [x]'s structure; this will not
      break the hash set. *)
+(* [x] has been extracted out of [pending], so its structure is not canonical *)
   assert (not (H.mem x));
-  let s = S.get x in
-  let s' = Structure.canonicalize s in
-  assert (not (Structure.equal s s')); (* [x] has been extracted out of [pending], so its structure is not canonical *)
-  S.set x s';
+  assert (S.has_noncanonical_structure x);
+  S.canonicalize x;
   if verbose then say "  canonicalized structure is %s.\n%!" (Structure.show (S.get x));
   (* TODO replace [H.find;H.add_absent] with a single call *)
   match H.find x with
@@ -598,7 +624,7 @@ let process_point x =
       (* EXPERIMENTAL. The structure of [x] is now redundant, as [y] carries the
          same structure, and the equation [x = y] is waiting. To eliminate this
          redundancy, destroy the structure of [x]. *)
-      S.set x Structure.null
+      S.destroy x
         (* parent lists will be lazily cleaned up *)
 
 (* [process_points] is the first inner loop in DST (page 4). It processes
