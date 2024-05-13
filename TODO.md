@@ -45,6 +45,10 @@
   consistently.) Do we use `-noassert` in release mode? (I suppose not; we
   want to keep certain assertions.)
 
+* The code should be tested not only in debug mode,
+  but also in release mode,
+  so as to detect incorrect uses of `debug_only()`.
+
 * Should we compile with `-unsafe` in release mode?
   Or use `unsafe_{get,set}` in selected places?
 
