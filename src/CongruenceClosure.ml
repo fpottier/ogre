@@ -232,12 +232,17 @@ module H = struct
 
 end
 
-(* The submodule [P] implements the data structure "list of parents". This is
-   an unordered list, that is, a multiset. Its elements are points. *)
+(* The module [P] implements the data structure "list of parents". This is an
+   unordered list, i.e., a multiset. Its elements are points (not equivalence
+   classes). *)
 
 (* At the moment, a simple immutable data structure is used, namely: a plain
    linked list. However, one could also use a mutable data structure, such as
-   a vector. TODO benchmark *)
+   a vector. *)
+
+(* If one wanted to eagerly eliminate duplicate elements in parent lists, then
+   one could use a "set" data structure (either an immutable one, or a mutable
+   one). *)
 
 (* List concatenation, or multiset union, is not needed. When two equivalence
    classes are merged, the parent list of the victim is scanned; each parent
