@@ -65,6 +65,14 @@
 
 ## CongruenceClosure
 
+* Document the two ways in which duplicate elements can appear in parent
+  lists. Note that eliminating duplicates costs time and saves time, so
+  it is not clear whether it is worthwhile. Note that a heuristic could
+  be used (e.g., eliminate duplicates only once in a while). Benchmark.
+
+* Decide whether parent lists should be immutable linked lists, mutable
+  vectors, immutable sets, or mutable sets.
+
 * There is no way for the user to enumerate the inhabitants of a class that
   carry some structure. In other words, there is no way of enumerating the
   children of a class. Do we need this ability?
