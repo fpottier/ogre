@@ -711,10 +711,17 @@ let[@inline] fresh () : point =
    structure is in the hash set. This guarantees that if a point with
    the desired structure already exists, then it is found. *)
 
+(* Because [fresh'] is a public function, we must enforce an additional
+   invariant: whenever the user has control, the pending set is empty. In
+   other words, every public function can assume and must ensure that the
+   pending set is empty. *)
+
 (* Instead of querying the hash set now and avoiding the construction
    of a new point when a congruent point already exists, we could
    systematically create a new point and insert it into [pending].
-   This is what DST do. *)
+   (We would need to relax the main invariant so as to allow points
+   with canonical structure to appear in the pending set.)
+   This is essentially what DST do. *)
 
 let fresh' (s : structure) : point =
   if debug then assert (Structure.nonnull s);
