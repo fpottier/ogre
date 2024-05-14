@@ -476,25 +476,24 @@ end
 
 (* -------------------------------------------------------------------------- *)
 
-(* The waiting queue [pending] contains points (not equivalence classes).
+(* The pending set contains points (NOT equivalence classes).
 
-   We maintain the following invariant: for every point [x], if [x] has some
-   structure, then either [x] or some congruent point is the hash set (i.e.,
-   [H.find x] succeeds), or [x] or some congruent point is in [pending].
-
-   We maintain the invariant that no point appears twice in [pending].
-
-   The order in which points appear in [pending] is irrelevant and does not
-   influence the algorithm in a significant way. *)
+   No point appears twice in the pending set. *)
 
 module Pending = struct
 
+  (**The pending set is implemented as a vector. The order in which points
+     appear in the vector is irrelevant.*)
   let pending =
     U.Vector.create()
 
+  (**[insert x] inserts the point [x] into the pending set. This point must
+     not already be a member of the pending set. *)
   let[@inline] insert (x : point) =
     U.Vector.push pending x
 
+  (**[iter_and_clear f] first applies the function [f] to every point in the
+     pending set, then empties the pending set. *)
   let[@inline] iter_and_clear f =
     U.Vector.iter f pending;
     U.Vector.clear pending
@@ -524,6 +523,8 @@ module Pending = struct
 
 end
 
+(* -------------------------------------------------------------------------- *)
+
 (* The waiting queue [waiting] contains equations.
    It is named [combine] in DST's paper. *)
 
@@ -546,6 +547,8 @@ module Waiting = struct
     Vector.clear waiting
 
 end
+
+(* -------------------------------------------------------------------------- *)
 
 let parent_invariant () =
   U.iter @@ fun x ->
@@ -825,7 +828,7 @@ let stabilize () =
   (* TODO are there better strategies than "all equations first, all points
      next, repeat"? Some work might be saved if a point is renumbered several
      times before this is propagated to its parents. Prioritize equations
-     over points? *)
+     over points? Process pending points bottom up? *)
 
 let[@inline] merge (x : point) (y : point) =
   (* TODO may wish to test whether [x] and [y] are already equivalent *)
