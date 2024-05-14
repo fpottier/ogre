@@ -106,6 +106,9 @@ let equiv =
 let is_canonical =
   U.is_representative
 
+let is_noncanonical x =
+  not (is_canonical x)
+
 (* -------------------------------------------------------------------------- *)
 
 (* We manipulate structures whose leaves are points. We refer to them simply
@@ -411,48 +414,67 @@ module P = struct
 
 end
 
-(* The parent list of the point [x], where [x] is a representative point,
-   contains all points whose structure mentions some point [x'] that is
-   in the equivalence class of [x]. *)
+(* -------------------------------------------------------------------------- *)
+
+(* The parent list of the point [x], where [x] is a canonical point, contains
+   all points whose structure has a child [x'] that lies in the equivalence
+   class of [x]. *)
 
 (* Because of RSE, the parent list of a point [x] can also contain points
    whose structure is [null]. These points are skipped (therefore dropped)
    when a parent list is scanned and copied. *)
 
+(* As indicated above, duplicate points in parent lists are permitted. *)
+
 module Parent = struct
 
   open P
 
-  (**This is the parent vector, a vector of parent lists. *)
+  (**This is a vector of parent lists. It is understood as a mapping of
+     canonical points to parent lists. At noncanonical points, it stores
+     the value [dummy]. *)
   let parent : parents Vector.vector =
     Vector.create dummy
 
-  let[@inline] length () =
-    Vector.length parent
-
-  let[@inline] push () =
-    Vector.push parent empty
-
+  (* Internal; can be applied to a noncanonical point. *)
   let[@inline] get (x : point) : parents =
     Vector.get parent (index x)
 
+  (* Internal; can be applied to a noncanonical point. *)
   let[@inline] set (x : point) (parents : parents) =
     Vector.set parent (index x) parents
 
+  (**[push s] declares the existence of a new point
+     and associates an empty parent list with this point. *)
+  let[@inline] push () =
+    Vector.push parent empty
+
+  (**[add x parent] adds the point [parent] to the parent list of the point
+     [x]. This operation has constant time complexity. No attempt to detect
+     duplicate parents is made. *)
   let[@inline] add (x : point) (parent : point) =
+    if debug then assert (is_canonical x);
     set x (insert parent (get x))
 
   (**[filtered_iter x f] applies the function [f] once to each unique parent
-     of the point [x] that has nonnull structure. In other words, former
-     parents that now have null structure and duplicate parents are
-     skipped. *)
+     of the point [x] that has nonnull structure. Thus, former parents that
+     now have null structure are skipped; duplicate parents are skipped. *)
   let[@inline] filtered_iter (x : point) (f : point -> unit) =
     filtered_iter (get x) f
 
+  (**[kill x] destroys the parent list of the point [x]. This is achieved by
+     overwriting the parent list of the point [x] with a dummy value. *)
   let[@inline] kill (x : point) =
-    set x dummy
+    if debug then assert (is_noncanonical x);
+    Vector.set parent (index x) dummy
+
+  let[@inline] length () =
+    debug_only();
+    Vector.length parent
 
 end
+
+(* -------------------------------------------------------------------------- *)
 
 (* The waiting queue [pending] contains points (not equivalence classes).
 
@@ -528,7 +550,10 @@ end
 let parent_invariant () =
   U.iter @@ fun x ->
     if is_canonical x then begin
-      (* TODO check [x]'s parent list *)
+      (* TODO check that every point in [x]'s parent list has null structure
+         or is a parent of [x]. *)
+      (* TODO conversely, check that if [x] has nonnull structure then [x]
+         occurs at least once in the parent list of every child of [x]. *)
     end
     else
       assert (Parent.get x == P.dummy)
@@ -575,8 +600,6 @@ let check () =
       assert marked.(index x)
   end;
   parent_invariant()
-
-(* TODO express an invariant about [parent] *)
 
 let[@inline] check () =
   if debug then check()
@@ -765,7 +788,7 @@ let process_equation (x, y) =
        the other will be the survivor. *)
     let survivor = U.union x y in
     let victim = if is_canonical x then y else x in
-    assert (not (is_canonical victim));
+    assert (is_noncanonical victim);
     if verbose then say "  survivor is %s, victim is %s.\n%!"
         (show survivor) (show victim);
     (* The parents of the victim must now be taken out of the hash set,
