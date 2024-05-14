@@ -561,13 +561,12 @@ module Waiting = struct
   let waiting : equation Vector.vector =
     Vector.create (U.dummy, U.dummy)
 
-  (**[insert eq] inserts the equation [eq] into the waiting queue. *)
-  let[@inline] insert (eq : equation) =
-    let (x1, x2) = eq in
-    (* If [x1] and [x2] lie in the same equivalence class already, then there
+  (**[insert x y] inserts the equation [x = y] into the waiting queue. *)
+  let[@inline] insert (x : point) (y : point) =
+    (* If [x] and [y] lie in the same equivalence class already, then there
        is no need to insert this equation into the waiting queue. *)
-    if not (equiv x1 x2) then
-      Vector.push waiting eq
+    if not (equiv x y) then
+      Vector.push waiting (x, y)
 
   (**[iter_and_clear f] first applies the function [f] to every equation in
      the waiting queue, then empties the waiting queue. *)
@@ -818,7 +817,7 @@ let process_point x =
       (* Schedule the equation [x = y] for later processing. *)
       if verbose then say "  scheduling equation %s = %s.\n%!" (show x) (show y);
       if verbose then say "  hash set: %s\n%!" (H.show());
-      Waiting.insert (x, y);
+      Waiting.insert x y;
       (* EXPERIMENTAL. The structure of [x] is now redundant, as [y] carries the
          same structure, and the equation [x = y] is waiting. To eliminate this
          redundancy, destroy the structure of [x]. *)
@@ -930,7 +929,7 @@ let stabilize () =
      over points? Process pending points bottom up? *)
 
 let[@inline] merge (x : point) (y : point) =
-  Waiting.insert (x, y)
+  Waiting.insert x y
 
 (* -------------------------------------------------------------------------- *)
 
