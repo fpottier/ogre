@@ -338,10 +338,9 @@ module H = struct
   let iter f =
     HashSet.iter f h
 
-  (* TODO just use HashSet.mem *)
   let mem (x : point) : bool =
     debug_only();
-    match HashSet.find h x with y -> equal x y | exception Not_found -> false
+    HashSet.mem h x
 
 end
 
@@ -638,7 +637,9 @@ let process_point x =
   (* [x] has just been extracted out of [pending], so [x] cannot be in the
      hash set. Thus, it is safe to change [x]'s structure; this will not
      break the hash set. *)
-  (* [x] has been extracted out of [pending], so its structure is not canonical *)
+  (* [x] has been extracted out of [pending], so its structure is not canonical.
+     Therefore [x] cannot be in the hash set, and no point that is congruent to
+     [x] can be in the hash set, either. *)
   assert (not (H.mem x));
   assert (S.has_noncanonical_structure x);
   S.canonicalize x;
