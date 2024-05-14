@@ -164,6 +164,17 @@ module Structure = struct
     with Violation ->
       false
 
+  (* Same comment about [exists] and [mem]. *)
+
+  let exists p s =
+    debug_only();
+    let notp x = not (p x) in
+    not (forall notp s)
+
+  let mem x s =
+    debug_only();
+    exists (U.equal x) s
+
   (**[is_canonical s] determines whether the structure [s] is currently
      canonical, that is, whether every child is currently canonical. The
      structure [s] must be nonnull. This function is used only while
@@ -567,11 +578,17 @@ end
 
 (* -------------------------------------------------------------------------- *)
 
+(* For every canonical point [x],
+
+   + every point [p] that appears in [x]'s parent list either has null
+     structure or has some structure where [x] appears as a child; *)
+
 let parent_invariant () =
   U.iter @@ fun x ->
     if is_canonical x then begin
-      (* TODO check that every point in [x]'s parent list has null structure
-         or is a parent of [x]. *)
+      Parent.filtered_iter x begin fun p ->
+        assert (Structure.mem x (S.get p))
+      end;
       (* TODO conversely, check that if [x] has nonnull structure then [x]
          occurs at least once in the parent list of every child of [x]. *)
     end
