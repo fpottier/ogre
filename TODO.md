@@ -57,6 +57,8 @@
 * In `Makefile.monolith`, offer a way of running random tests
   on multiple cores.
 
+* Remove `TODOs` in the code and move them here, if they are worthwhile.
+
 ## Vectors
 
 * Define `RawVector` as a vector that does not keep track of its length
