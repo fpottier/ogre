@@ -718,8 +718,8 @@ let[@inline] fresh () : point =
    This is what DST do. *)
 
 let fresh' (s : structure) : point =
-  assert (Structure.nonnull s);
-  assert (Pending.is_empty());
+  if debug then assert (Structure.nonnull s);
+  if debug then assert (Pending.is_empty());
   if verbose then say "Considering point creation request (with structure).\n%!";
   if verbose then say "  requested structure is %s.\n%!" (Structure.show s);
   let s = Structure.canonicalize s in
@@ -734,7 +734,7 @@ let fresh' (s : structure) : point =
      new point [x] in the hash set. *)
   match H.find_else_add x with
   | x' ->
-      assert (Structure.equal s (S.get x'));
+      if debug then assert (Structure.equal s (S.get x'));
       (* A point [x'] with the desired structure already exists.
          Undo the creation of [x], and return [x']. *)
       U.drop x;
@@ -798,8 +798,8 @@ let process_point x =
   (* [x] has been extracted out of [pending], so its structure is not canonical.
      Therefore [x] cannot be in the hash set, and no point that is congruent to
      [x] can be in the hash set, either. *)
-  assert (not (H.mem x));
-  assert (S.has_noncanonical_structure x);
+  if debug then assert (not (H.mem x));
+  if debug then assert (S.has_noncanonical_structure x);
   S.canonicalize x;
   if verbose then say "  canonicalized structure is %s.\n%!" (Structure.show (S.get x));
   match H.find_else_add x with
@@ -810,10 +810,10 @@ let process_point x =
   | y ->
       (* Some point [y], whose structure is the same as the structure
          of [x], is in the hash set. *)
-      assert (Structure.equal (S.get x) (S.get y));
+      if debug then assert (Structure.equal (S.get x) (S.get y));
       if verbose then say "  found point %s in the hash set.\n%!" (show y);
       (* Because [x] is not in the hash set, [x] and [y] must be distinct points. *)
-      assert (not (equal x y));
+      if debug then assert (not (equal x y));
       (* [x] and [y] may or may not lie in the same equivalence class. *)
       (* Schedule the equation [x = y] for later processing. *)
       if verbose then say "  scheduling equation %s = %s.\n%!" (show x) (show y);
@@ -833,7 +833,7 @@ let process_points () =
   if verbose then say "About to process %d pending points.\n%!" (Pending.length());
   (* Process every point [x] in [pending]. *)
   Pending.iter_and_clear process_point;
-  assert (Pending.is_empty())
+  if debug then assert (Pending.is_empty())
 
 let[@inline] process_parent_with_structure p =
   match H.remove p with
@@ -841,17 +841,17 @@ let[@inline] process_parent_with_structure p =
      then [p] must be inserted in [pending]. *)
   | q ->
       (* TODO justify why in fact [p] and [q] must be equal, not just congruent. *)
-      assert (equal p q);
+      if debug then assert (equal p q);
       if verbose then say "      point %s removed from the hash set.\n%!" (show q);
       if verbose then say "      hash set: %s\n%!" (H.show());
-      assert (not (Pending.mem p)); (* costly! TODO remove *)
+      if debug then assert (not (Pending.mem p)); (* costly! TODO remove *)
       Pending.insert p;
       if verbose then say "      point %s inserted in pending.\n%!" (show p)
   | exception Not_found ->
       if verbose then say "      point %s is not in the hash set.\n%!" (show p);
       if verbose then say "      pending points: %s\n%!" (Pending.show());
       if verbose then say "      hash set: %s\n%!" (H.show());
-      assert (Pending.mem p) (* costly! TODO remove *)
+      if debug then assert (Pending.mem p) (* costly! TODO remove *)
 
 let[@inline] process_parent survivor p =
   (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
@@ -890,7 +890,7 @@ let process_equation (x, y) =
        the other will be the survivor. *)
     let survivor = U.union x y in
     let victim = if is_canonical x then y else x in
-    assert (is_noncanonical victim);
+    if debug then assert (is_noncanonical victim);
     if verbose then say "  survivor is %s, victim is %s.\n%!"
         (show survivor) (show victim);
     (* The parents of the victim must now be taken out of the hash set,
@@ -913,13 +913,13 @@ let process_equation (x, y) =
    empty. *)
 
 let process_equations () =
-  assert (Pending.is_empty());
+  if debug then assert (Pending.is_empty());
   if verbose then say "About to process %d waiting equations.\n%!" (Waiting.length());
   Waiting.iter_and_clear process_equation;
-  assert (Waiting.is_empty())
+  if debug then assert (Waiting.is_empty())
 
 let stabilize () =
-  assert (Pending.is_empty());
+  if debug then assert (Pending.is_empty());
   while not (Waiting.is_empty()) do
     process_equations();
     process_points();
