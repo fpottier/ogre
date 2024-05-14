@@ -623,47 +623,72 @@ let parent_invariant () =
 
 (* -------------------------------------------------------------------------- *)
 
-(* We maintain the following invariant: for every point [x], if [x] has some
-   structure, then either [x] is the hash set (i.e., [H.find x] succeeds and
-   returns [x]), or [x] is in [pending]. Furthermore, these two disjuncts are
-   mutually exclusive, and the choice between them is decided by the structure
-   of [x]: if this structure is canonical then [x] is in the hash set,
-   otherwise [x] is in [pending]. *)
+(* The hash set and pending set satisfy the following invariant:
 
-(* Conversely, every point in the hash set or in [pending] has some structure. *)
+   + For every point [x] with nonnull structure,
+     either [x] is in the hash set
+       (by which we mean that [H.find x] succeeds and returns [x])
+     or [x] is in the pending set.
 
-(* When [pending] is empty, this invariant implies that every point [x] that
-   has some structure must be in the hash set and must have canonical
-   structure. Furthermore, because the hash set cannot contain two distinct
-   yet congruent points, this implies that when [pending] is empty, no two
-   distinct points can have the same structure. *)
+   + Furthermore, these two disjuncts are mutually exclusive,
+     and the choice between them is decided by the structure of [x]:
+     if this structure is canonical then [x] is in the hash set;
+     otherwise [x] is in the pending set.
 
-let check () =
-  let n = U.population() in
-  assert (S.length() = n);
-  assert (Parent.length() = n);
+   + Conversely, every point in the hash set or pending set
+     has nonnull structure. *)
+
+(* Under the assumption that the pending set is empty, this invariant has the
+   following consequences:
+
+   + Every point [x] with nonnull structure must be in the hash set
+     and must have canonical structure.
+
+   + Because the hash set cannot contain two distinct yet congruent points,
+     two distinct points cannot have the same (nonnull) structure. *)
+
+let main_invariant n =
+  debug_only();
+  (* Prepare to mark every point in the hash set and pending set. *)
   let marked = Array.make n false in
+  (* If a point is marked twice, fail. Indeed, no point must appear twice in
+     the pending set, in the hash set, or both in the hash set and in the
+     pending set. (Of course, by construction of the hash set, no point can
+     appear twice in the hash set.) *)
   let mark x =
-    (* No point must appear twice in [pending], or twice in the hash set
-       (but that is impossible by construction of the hash set), or both
-       in the hash set and in [pending]. *)
     assert (not marked.(index x));
     marked.(index x) <- true
   in
-  H.iter begin fun x ->
+  (* Check that every point in the hash set has nonnull canonical structure
+     and mark this point. *)
+  let () =
+    H.iter @@ fun x ->
     assert (S.has_canonical_structure x);
     mark x
-  end;
-  Pending.iter begin fun x ->
+  in
+  (* Check that every point in the pending set has nonnull noncanonical
+     structure and mark this point. *)
+  let () =
+    Pending.iter @@ fun x ->
     assert (S.has_noncanonical_structure x);
     mark x
-  end;
-  (* Now, check that every point with some structure is marked. This ensures
-     that every such point is either in the hash set or pending. *)
-  U.iter begin fun x ->
-    if S.has_structure x then
-      assert marked.(index x)
-  end;
+  in
+  (* Check that every point with nonnull structure is marked. This ensures
+     that every such point is in the hash set or in the pending set. *)
+  U.iter @@ fun x ->
+  if S.has_structure x then
+    assert marked.(index x)
+
+(* -------------------------------------------------------------------------- *)
+
+(* Put all invariants together. *)
+
+let check () =
+  debug_only();
+  let n = U.population() in
+  assert (S.length() = n);
+  assert (Parent.length() = n);
+  main_invariant n;
   parent_invariant()
 
 let[@inline] check () =
