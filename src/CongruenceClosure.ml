@@ -324,11 +324,13 @@ module H = struct
 
   (**[find_else_add x] determines whether some point [x'] that is congruent to
      [x] is currently a member of the hash set. If so, [x'] is returned.
-     Otherwise, [x] is inserted into the hash set and [Not_found] is
-     raised. *)
+     Otherwise, [x] is inserted into the hash set and [Not_found] is raised. *)
   let[@inline] find_else_add (x : point) : point =
     HashSet.find_else_add h x
 
+  (**[remove x] determines whether some point [x'] that is congruent to [x] is
+     currently a member of the hash set. If so, [x'] is removed from the hash
+     set, and [x'] is returned. Otherwise, [Not_found] is raised.*)
   let[@inline] remove (x : point) : point =
     HashSet.remove h x
 
@@ -336,6 +338,7 @@ module H = struct
     HashSet.show U.show h
 
   let iter f =
+    debug_only();
     HashSet.iter f h
 
   let mem (x : point) : bool =
