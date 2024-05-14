@@ -322,14 +322,12 @@ module H = struct
   let h : HashSet.set =
     HashSet.create()
 
-  (**[find x] determines whether some point [x'] that is congruent to [x] is
-     currently a member of the hash set. If so, [x'] is returned. Otherwise,
-     [Not_found] is raised. *)
-  let[@inline] find (x : point) : point =
-    HashSet.find h x
-
-  let[@inline] add_absent (x : point) : unit =
-    HashSet.add_absent h x
+  (**[find_else_add x] determines whether some point [x'] that is congruent to
+     [x] is currently a member of the hash set. If so, [x'] is returned.
+     Otherwise, [x] is inserted into the hash set and [Not_found] is
+     raised. *)
+  let[@inline] find_else_add (x : point) : point =
+    HashSet.find_else_add h x
 
   let[@inline] remove (x : point) : point =
     HashSet.remove h x
@@ -340,9 +338,10 @@ module H = struct
   let iter f =
     HashSet.iter f h
 
+  (* TODO just use HashSet.mem *)
   let mem (x : point) : bool =
     debug_only();
-    match find x with y -> equal x y | exception Not_found -> false
+    match HashSet.find h x with y -> equal x y | exception Not_found -> false
 
 end
 
@@ -584,8 +583,9 @@ let fresh' (s : structure) : point =
   let x = U.fresh() in
   S.push s;
   (* Query the hash set to determine whether a point with the same
-     structure already exists. *)
-  match H.find x with
+     structure already exists. If not, record the existence of the
+     new point [x] in the hash set. *)
+  match H.find_else_add x with
   | x' ->
       assert (Structure.equal s (S.get x'));
       (* A point [x'] with the desired structure already exists.
@@ -597,9 +597,6 @@ let fresh' (s : structure) : point =
   | exception Not_found ->
       if verbose then say "  no existing point has this structure.\n%!";
       if verbose then say "  created new point %s.\n%!" (show x);
-      (* No point with the desired structure exists. *)
-      (* Record the existence of the new point [x] in the hash set. *)
-      H.add_absent x;
       if verbose then say "  hash set: %s\n%!" (H.show());
       (* Record a parent link from every point that occurs in [s]
          to the new point [x]. *)
@@ -641,17 +638,15 @@ let process_point x =
   (* [x] has just been extracted out of [pending], so [x] cannot be in the
      hash set. Thus, it is safe to change [x]'s structure; this will not
      break the hash set. *)
-(* [x] has been extracted out of [pending], so its structure is not canonical *)
+  (* [x] has been extracted out of [pending], so its structure is not canonical *)
   assert (not (H.mem x));
   assert (S.has_noncanonical_structure x);
   S.canonicalize x;
   if verbose then say "  canonicalized structure is %s.\n%!" (Structure.show (S.get x));
-  (* TODO replace [H.find;H.add_absent] with a single call *)
-  match H.find x with
+  match H.find_else_add x with
   | exception Not_found ->
       (* The point [x] is not in the hash set. Add it. *)
       if verbose then say "  not found in the hash set; adding point %s.\n%!" (show x);
-      H.add_absent x;
       if verbose then say "  hash set: %s\n%!" (H.show())
   | y ->
       (* Some point [y], whose structure is the same as the structure
