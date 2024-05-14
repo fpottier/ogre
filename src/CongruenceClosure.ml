@@ -197,7 +197,7 @@ end
 module S = struct
 
   (**This is the structure table. *)
-  let structure =
+  let structure : structure Vector.vector =
     Vector.create Structure.null
 
   (**[push s] declares the existence of a new point with structure [s]. *)
@@ -297,23 +297,36 @@ end
 
 (* -------------------------------------------------------------------------- *)
 
-(* Every point that carries some structure is entered in the hash set. So
-   we cannot expect the hash set to contain canonical points only, and we
-   cannot expect [H.find] to produce a canonical point. *)
+(* We set up a hash set. This is a set of points, up to CONGRUENCE. Perhaps it
+   could be more accurately referred to as a "setoid", as the "set" intuition
+   is misleading. When asked whether a point [x] is a member, the hash set can
+   reply "yes" if some point [x'] that is congruent to [x] is a member. *)
+
+(* The hash set is NOT a set of equivalence classes. Several points that lie
+   in the same equivalence class can be members of the hash set. *)
+
+(* The hash set is NOT a set of canonical points. The hash set contains both
+   canonical and noncanonical points. *)
+
+(* Every point that appears in the hash set carries some structure (that is,
+   has nonnull structure). Conversely, when the algorithm is idle, every point
+   that carries some structure is in the hash set. *)
 
 module H = struct
 
-  module HashSet = FlatHashSet.Make(V)
+  (**The hash set works up to congruence. *)
+  module HashSet =
+    FlatHashSet.Make(V)
 
-  let h =
+  (**This is the hash set. *)
+  let h : HashSet.set =
     HashSet.create()
 
-  (* can raise [Not_found] *)
+  (**[find x] determines whether some point [x'] that is congruent to [x] is
+     currently a member of the hash set. If so, [x'] is returned. Otherwise,
+     [Not_found] is raised. *)
   let[@inline] find (x : point) : point =
     HashSet.find h x
-
-  let mem (x : point) : bool =
-    match find x with y -> equal x y | exception Not_found -> false
 
   let[@inline] add_absent (x : point) : unit =
     HashSet.add_absent h x
@@ -327,7 +340,13 @@ module H = struct
   let iter f =
     HashSet.iter f h
 
+  let mem (x : point) : bool =
+    debug_only();
+    match find x with y -> equal x y | exception Not_found -> false
+
 end
+
+(* -------------------------------------------------------------------------- *)
 
 (* The module [P] implements the data structure "list of parents". This is an
    unordered list, i.e., a multiset. Its elements are points (not equivalence
