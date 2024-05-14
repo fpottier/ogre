@@ -480,11 +480,13 @@ end
 
    No point appears twice in the pending set. *)
 
+(* The pending set is named [pending] in DST. *)
+
 module Pending = struct
 
   (**The pending set is implemented as a vector. The order in which points
      appear in the vector is irrelevant.*)
-  let pending =
+  let pending : U.Vector.vector =
     U.Vector.create()
 
   (**[insert x] inserts the point [x] into the pending set. This point must
@@ -525,26 +527,41 @@ end
 
 (* -------------------------------------------------------------------------- *)
 
-(* The waiting queue [waiting] contains equations.
-   It is named [combine] in DST's paper. *)
+(* The waiting queue contains equations, that is, pairs of points. *)
+
+(* The waiting queue is named [combine] in the DST paper. *)
 
 module Waiting = struct
 
-  let waiting =
+  type equation =
+    point * point
+
+  (**The waiting queue is implemented as a vector. The order in which
+     equations appear in the vector is irrelevant.*)
+  let waiting : equation Vector.vector =
     Vector.create (U.dummy, U.dummy)
 
-  let[@inline] length () =
-    Vector.length waiting
+  (**[insert eq] inserts the equation [eq] into the waiting queue. *)
+  let[@inline] insert (eq : equation) =
+    let (x1, x2) = eq in
+    (* If [x1] and [x2] lie in the same equivalence class already, then there
+       is no need to insert this equation into the waiting queue. *)
+    if not (equiv x1 x2) then
+      Vector.push waiting eq
 
-  let[@inline] is_empty () =
-    Vector.is_empty waiting
-
-  let[@inline] insert (equation : point * point) =
-    Vector.push waiting equation
-
+  (**[iter_and_clear f] first applies the function [f] to every equation in
+     the waiting queue, then empties the waiting queue. *)
   let[@inline] iter_and_clear f =
     Vector.iter f waiting;
     Vector.clear waiting
+
+  let[@inline] length () =
+    debug_only();
+    Vector.length waiting
+
+  let[@inline] is_empty () =
+    debug_only();
+    Vector.is_empty waiting
 
 end
 
@@ -717,6 +734,7 @@ let process_point x =
       if verbose then say "  found point %s in the hash set.\n%!" (show y);
       (* Because [x] is not in the hash set, [x] and [y] must be distinct points. *)
       assert (not (equal x y));
+      (* [x] and [y] may or may not lie in the same equivalence class. *)
       (* Schedule the equation [x = y] for later processing. *)
       if verbose then say "  scheduling equation %s = %s.\n%!" (show x) (show y);
       if verbose then say "  hash set: %s\n%!" (H.show());
