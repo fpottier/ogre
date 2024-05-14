@@ -781,7 +781,15 @@ let fresh' (s : structure) : point =
    extracted out of [pending]. It can insert new equations in [waiting].
    It can insert new points into the hash set. *)
 
+(* This function does not consult or update the pending set. *)
+
 let process_point x =
+  (* One might wish to call [check()] here. However, the main invariant does not
+     actually hold here. The use of [Pending.iter_and_clear] in [process_points]
+     delays the extraction of [x] out of the pending set. *)
+  (* TODO if we stop using [Pending.iter_and_clear] and extract just one element
+     at a time out of the pending set, then [check()] can be called. *)
+  if debug then parent_invariant();
   if verbose then say "Processing point %s.\n%!" (show x);
   if verbose then say "        current structure is %s.\n%!" (Structure.show (S.get x));
   (* [x] has just been extracted out of [pending], so [x] cannot be in the
