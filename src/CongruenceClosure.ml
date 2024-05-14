@@ -592,28 +592,30 @@ end
    + For every canonical point [x],
      for every point [p] in [x]'s parent list,
      either [p] has null structure
-     or [p] has nonnull structure where [x] appears as a child.
+     or [p] has nonnull structure [s]
+     such that [x] is a child of [canonicalize s].
 
    + For every noncanonical point [x],
      [x]'s parent list is undefined (it is a [dummy] value).
 
    + For every point [p] with structure [s],
      [p] appears in the parent list
-     of every child [x] of [s]. *)
+     of every child [x] of [canonicalize s]. *)
 
 let parent_invariant_direct () =
   debug_only();
   U.iter @@ fun x ->
   if is_canonical x then
     Parent.filtered_iter x @@ fun p ->
-    assert (Structure.mem x (S.get p))
+    let s = Structure.canonicalize (S.get p) in
+    assert (Structure.mem x s)
   else
     assert (Parent.get x == P.dummy)
 
 let parent_invariant_reverse () =
   debug_only();
   U.iter @@ fun p ->
-  let s = S.get p in
+  let s = Structure.canonicalize (S.get p) in
   assert (Structure.forall (fun x -> Parent.mem p x) s)
 
 let parent_invariant () =
@@ -865,6 +867,7 @@ let[@inline] process_parent survivor p =
    in [pending] twice. *)
 
 let process_equation (x, y) =
+  check();
   if verbose then say "Processing equation %s = %s.\n%!"
       (show x) (show y);
   let x, y = U.find x, U.find y in
