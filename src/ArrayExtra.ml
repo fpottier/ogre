@@ -61,7 +61,38 @@ let has_adjacent_duplicates equal a =
 
 let has_duplicates compare a =
   (* Sort the array in place. *)
-  Array.sort compare a;
+  sort compare a;
   (* Test for adjacent duplicates. *)
   let equal x y = (compare x y = 0) in
   has_adjacent_duplicates equal a
+
+let iter_except_adjacent_duplicates equal f a =
+  let n = length a in
+  if n = 0 then
+    ()
+  else begin
+    f a.(0);
+    if n > 1 then
+      let last = ref a.(0) in
+      for src = 1 to n - 1 do
+        assert (equal !last a.(src-1));
+        let current = a.(src) in
+        if current = !last then
+          (* We have identified a duplicate element. Skip it. *)
+          ()
+        else begin
+          (* Process this element and continue. *)
+          f current;
+          last := current
+        end;
+        assert (equal !last current);
+        assert (equal !last a.(src));
+      done
+  end
+
+let sort_and_iter_unique compare f a =
+  (* Sort the array in place. *)
+  sort compare a;
+  (* Iterate over the array, ignoring adjacent duplicates. *)
+  let equal x y = (compare x y = 0) in
+  iter_except_adjacent_duplicates equal f a

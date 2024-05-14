@@ -1,5 +1,5 @@
 (**[transform f a] applies the transformation [f] to every element of the
-   array [a], in turn, from left to right. *)
+   array [a], in turn, from left to right. The array is updated in place. *)
 val transform : ('a -> 'a) -> 'a array -> unit
 
 (**[compress equal a] compresses the array [a], in place, so as to remove
@@ -17,3 +17,25 @@ val has_adjacent_duplicates : ('a -> 'a -> bool) -> 'a array -> bool
    elements (which are not necessarily adjacent). As a side effect, the array
    is sorted. The function [compare] is used to compare elements.  *)
 val has_duplicates : ('a -> 'a -> int) -> 'a array -> bool
+
+(**[iter_except_adjacent_duplicates equal f a] applies the function [f] in
+   turn to every element of the array [a], except to adjacent duplicate
+   elements. That is, if some element is equal to the previous element, then
+   it is skipped. In other words, for each maximal run of adjacent equal
+   elements, the function [f] is invoked once and only once. The function
+   [equal] is used to test elements for equality. The array [a] is
+   unaffected. *)
+val iter_except_adjacent_duplicates :
+  ('a -> 'a -> bool) ->
+  ('a -> unit) ->
+  'a array -> unit
+
+(**[sort_and_iter_unique compare f a] first sorts the array [a] in place, then
+   applies the function [f] once to each unique element. In other words, for
+   each maximal group of equal elements, the function [f] is invoked once and
+   only once. The function [compare] is used to compare elements for
+   equality. *)
+val sort_and_iter_unique :
+  ('a -> 'a -> int) ->
+  ('a -> unit) ->
+  'a array -> unit
