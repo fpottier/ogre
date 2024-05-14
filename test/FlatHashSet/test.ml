@@ -56,6 +56,9 @@ let () =
   declare "add_absent" spec R.add_absent C.add_absent;
 
   let spec = set ^> value ^!> value in
+  declare "find_else_add" spec R.find_else_add C.find_else_add;
+
+  let spec = set ^> value ^!> value in
   declare "remove" spec R.remove C.remove;
 
   let spec = set ^> int in

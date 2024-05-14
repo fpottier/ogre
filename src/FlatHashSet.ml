@@ -315,6 +315,38 @@ let rec search_absent (s : set) (x : value) (j : int) =
 
 (* -------------------------------------------------------------------------- *)
 
+(* [find_else_add] is analogous to [find], but inserts the element [x] into
+   the set, if no element that is equivalent to [x] is found, before raising
+   an exception. It is a combination of [find] and [search]. *)
+
+let rec find_else_add (s : set) (x : value) (j : int) : value =
+  match s.data.(j) with
+  | Void ->
+      (* [x] is not in the set. Insert it, then raise an exception. *)
+      s.data.(j) <- Data x;
+      s.population <- s.population + 1;
+      s.occupied <- s.occupied + 1;
+      raise Not_found
+  | Tomb ->
+      (* [x] might be in the set beyond this tombstone. *)
+      begin try
+        (* If it is present, return the element [y] that was found. *)
+        find s x (next s j)
+      with Not_found as e ->
+        (* [x] is not present, so it can be inserted here. *)
+        s.data.(j) <- Data x;
+        s.population <- s.population + 1;
+        (* [s.occupied] is unchanged. *)
+        (* Raise [Not_found] again. *)
+        raise e
+      end
+  | Data y ->
+      (* If [x] and [y] are equivalent, then we have found [y];
+         otherwise, skip this slot and continue searching. *)
+      if equiv x y then y else find_else_add s x (next s j)
+
+(* -------------------------------------------------------------------------- *)
+
 (* A special case of [search], where:
 
    + we assume that [x] is not in the set;
@@ -385,21 +417,30 @@ let[@inline] mem (s : set) (x : value) : bool =
 let[@inline] find (s : set) (x : value) : value =
   find s x (start s x)
 
-let add (s : set) (x : value) : bool =
-  let was_added = search s x (start s x) in
+let[@inline] possibly_resize (s : set) =
   (* If the maximum occupancy is now exceeded, then the capacity of the [data]
      array must be increased. (It is doubled.) *)
-  if was_added && occupancy s > max_occupancy then
-      resize s 2;
+  if occupancy s > max_occupancy then
+    resize s 2;
   (* There must always remain at least one empty slot. Otherwise, searches
      would diverge. *)
-  if debug then assert (population s < capacity s);
+  if debug then assert (population s < capacity s)
+
+let add (s : set) (x : value) : bool =
+  let was_added = search s x (start s x) in
+  if was_added then possibly_resize s;
   was_added
 
 let add_absent (s : set) (x : value) =
   search_absent s x (start s x);
-  if occupancy s > max_occupancy then
-    resize s 2
+  possibly_resize s
+
+let find_else_add (s : set) (x : value) =
+  try
+    find_else_add s x (start s x)
+  with Not_found as e ->
+    possibly_resize s;
+    raise e
 
 let[@inline] remove (s : set) (x : value) : value =
   remove s x (start s x)

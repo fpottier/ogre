@@ -41,6 +41,14 @@ end) : sig
      result is returned. *)
   val add_absent : set -> value -> unit
 
+  (**[find_else_add s x] determines whether some value [y] that is equivalent
+     to [x] is a member of the set [s]. If so, [y] is returned. Otherwise, the
+     value [x] is inserted into the set [s], and [Not_found] is raised.
+
+     [find_else_add s x ] is equivalent to
+     [try find s x with Not_found -> add_absent s x; raise Not_found]. *)
+  val find_else_add : set -> value -> value
+
   (**If some value [y] that is equivalent to [x] is a member of the set
      [s], then [remove s x] removes [y] from the set [s] and returns
      [y]. Otherwise, this call has no effect and raises [Not_found]. *)

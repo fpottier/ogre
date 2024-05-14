@@ -36,6 +36,13 @@ end) = struct
     assert (not was_present);
     H.add s x x
 
+  let find_else_add s x =
+    try
+      find s x
+    with Not_found ->
+      add_absent s x;
+      raise Not_found
+
   let remove s x =
     let y = H.find s x in
     H.remove s x;
