@@ -298,9 +298,9 @@ end
 (* -------------------------------------------------------------------------- *)
 
 (* We set up a hash set. This is a set of points, up to CONGRUENCE. Perhaps it
-   could be more accurately referred to as a "setoid", as the "set" intuition
-   is misleading. When asked whether a point [x] is a member, the hash set can
-   reply "yes" if some point [x'] that is congruent to [x] is a member. *)
+   should be more accurately referred to as a "setoid", as the "set" intuition
+   is misleading. When asked whether a point [x] is a member, the hash set
+   replies "yes" if some point [x'] that is congruent to [x] is a member. *)
 
 (* The hash set is NOT a set of equivalence classes. Several points that lie
    in the same equivalence class can be members of the hash set. *)
@@ -309,7 +309,7 @@ end
    canonical and noncanonical points. *)
 
 (* Every point that appears in the hash set carries some structure (that is,
-   has nonnull structure). Conversely, when the algorithm is idle, every point
+   nonnull structure). Conversely, when the algorithm is idle, every point
    that carries some structure is in the hash set. *)
 
 module H = struct
@@ -357,7 +357,7 @@ end
    linked list. However, one could also use a mutable data structure, such as
    a vector. *)
 
-(* If one wanted to eagerly eliminate duplicate elements in parent lists, then
+(* If one wanted to eagerly eliminate duplicate points in parent lists, then
    one could use a "set" data structure (either an immutable one, or a mutable
    one). *)
 
@@ -365,39 +365,65 @@ end
    classes are merged, the parent list of the victim is scanned; each parent
    is either discarded or moved to the parent list of the survivor. *)
 
+(* Because of RSE, a parent list can contain points whose structure is null.
+   These points are skipped (therefore dropped) when a parent list is scanned
+   and copied. *)
+
+(* Duplicate points in parent lists are permitted. (They appear when two
+   equivalence classes are merged; the two parent lists are then combined.)
+   Duplicate points in parent lists are lazily eliminated: when a parent list
+   is scanned and copied, duplicate points are detected and skipped. The act
+   of sorting a parent list may degrade the algorithm's worst-case complexity,
+   but this seems acceptable in practice.
+
+   Please note that we are talking about detecting duplicate POINTS, that is,
+   two copies of the same point in a parent list. We are NOT talking about two
+   distinct points that are members of the same equivalence class. *)
+
 module P = struct
 
   type parents =
     point list
 
-  (* The [dummy] parent list is used to fill empty slots in the parent
+  (**The [dummy] parent list is used to fill empty slots in the parent
      vector. It is never read, so it can be an arbitrary value of type
      [parents]. *)
   let dummy : parents =
     []
 
-  (* [empty] is an empty parent list. *)
+  (**[empty] is an empty parent list. *)
   let empty : parents =
     []
 
-  (* [insert x parents] inserts the point [x] into the parent list
+  (**[insert x parents] inserts the point [x] into the parent list
      [parents]. It returns a new parent list. *)
   let[@inline] insert (x : point) (parents : parents) : parents =
     x :: parents
 
-  let[@inline] iter (f : point -> unit) (parents : parents) =
-    List.iter f parents
+  (**[filtered_iter parents f] applies the function [f] once to each unique
+     point in the list [parents] that has nonnull structure. In other words,
+     points that have null structure and duplicate points are skipped. *)
+  let[@inline] filtered_iter (parents : parents) (f : point -> unit) =
+    parents
+      |> List.filter S.has_structure
+      |> Array.of_list
+      |> ArrayExtra.sort_and_iter_unique U.compare f
 
 end
 
 (* The parent list of the point [x], where [x] is a representative point,
-   lists all points whose structure includes a point in the equivalence class
-   of [x]. *)
+   contains all points whose structure mentions some point [x'] that is
+   in the equivalence class of [x]. *)
+
+(* Because of RSE, the parent list of a point [x] can also contain points
+   whose structure is [null]. These points are skipped (therefore dropped)
+   when a parent list is scanned and copied. *)
 
 module Parent = struct
 
   open P
 
+  (**This is the parent vector, a vector of parent lists. *)
   let parent : parents Vector.vector =
     Vector.create dummy
 
@@ -416,8 +442,12 @@ module Parent = struct
   let[@inline] add (x : point) (parent : point) =
     set x (insert parent (get x))
 
-  let[@inline] iter (x : point) (f : point -> unit) =
-    iter f (get x)
+  (**[filtered_iter x f] applies the function [f] once to each unique parent
+     of the point [x] that has nonnull structure. In other words, former
+     parents that now have null structure and duplicate parents are
+     skipped. *)
+  let[@inline] filtered_iter (x : point) (f : point -> unit) =
+    filtered_iter (get x) f
 
   let[@inline] kill (x : point) =
     set x dummy
@@ -604,7 +634,9 @@ let fresh' (s : structure) : point =
          to the new point [x]. *)
       Parent.push();
       Structure.iter (fun (child : point) -> Parent.add child x) s;
-        (* TODO deduplicate if a child occurs several times? *)
+        (* Duplicate parents can appear if a child occurs several times
+           in the structure [s]. This is permitted. They will be detected
+           and eliminated if and when this parent list is scanned. *)
       x
 
 (* -------------------------------------------------------------------------- *)
@@ -700,21 +732,14 @@ let[@inline] process_parent_with_structure p =
 let[@inline] process_parent survivor p =
   (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
   if verbose then say "    processing parent %s.\n%!" (show p);
-  if S.has_structure p then begin
-    if debug then assert (not (Structure.is_canonical (S.get p)));
-    (* Note that [p] must *not* be canonicalized here, because we are
-       pretending that the above [union] operation did not yet happen,
-       and because it is unsafe to canonicalize a point that might be
-       in the hash set. *)
-    process_parent_with_structure p;
-    Parent.add survivor p (* TODO sequence of calls to [Parent.add] could be optimized *)
-  end
-  else
-    (* If [p] has no structure, even though it appears in a parent list,
-       then this implies that its structure must have been destroyed.
-       This point is then no longer a parent; it must be filtered out
-       of the parent list. *)
-    ()
+  if debug then assert (S.has_structure p);
+  if debug then assert (not (Structure.is_canonical (S.get p)));
+  (* Note that [p] must *not* be canonicalized here, because we are
+     pretending that the above [union] operation did not yet happen,
+     and because it is unsafe to canonicalize a point that might be
+     in the hash set. *)
+  process_parent_with_structure p;
+  Parent.add survivor p (* TODO sequence of calls to [Parent.add] could be optimized *)
 
 (* [process_equation (x, y)] processes the equation [x = y] after this
    equation has been extracted out of [waiting]. It can insert new points in
@@ -746,12 +771,16 @@ let process_equation (x, y) =
     (* The parents of the victim must now be taken out of the hash set,
        if they appear in it, and inserted into [pending]. *)
     (* The parents of the victim are now parents of the survivor. *)
+    (* If [p] has no structure, even though it appears in a parent list,
+       then this implies that its structure must have been destroyed.
+       This point is then no longer a parent; it must be filtered out
+       of the parent list. *)
+    (* If the victim has duplicate parents, these duplicates are detected
+       and skipped. *)
     if verbose then say "  processing parents of point %s...\n%!"
         (show victim);
-    Parent.iter victim (process_parent survivor);
+    Parent.filtered_iter victim (process_parent survivor);
     Parent.kill victim
-      (* TODO should the parent list of the victim or survivor be
-              deduplicated? *)
   end
 
 (* [process_equations()] processes every equation in the [waiting] queue. It
