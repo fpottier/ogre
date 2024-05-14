@@ -423,6 +423,9 @@ module P = struct
       |> Array.of_list
       |> ArrayExtra.sort_and_iter_unique U.compare f
 
+  let mem (p : point) (parents : parents) =
+    List.exists (equal p) parents
+
 end
 
 (* -------------------------------------------------------------------------- *)
@@ -479,9 +482,15 @@ module Parent = struct
     if debug then assert (is_noncanonical x);
     Vector.set parent (index x) dummy
 
-  let[@inline] length () =
+  let length () =
     debug_only();
     Vector.length parent
+
+  (**[mem p x] determines whether [p] appears in [x]'s parent list.
+     This function is used only while debugging. *)
+  let mem (p : point) (x : point) =
+    debug_only();
+    mem p (get x)
 
 end
 
@@ -578,22 +587,41 @@ end
 
 (* -------------------------------------------------------------------------- *)
 
-(* For every canonical point [x],
+(* The parent lists satisfy the following invariant:
 
-   + every point [p] that appears in [x]'s parent list either has null
-     structure or has some structure where [x] appears as a child; *)
+   + For every canonical point [x],
+     for every point [p] in [x]'s parent list,
+     either [p] has null structure
+     or [p] has nonnull structure where [x] appears as a child.
+
+   + For every noncanonical point [x],
+     [x]'s parent list is undefined (it is a [dummy] value).
+
+   + For every point [p] with structure [s],
+     [p] appears in the parent list
+     of every child [x] of [s]. *)
+
+let parent_invariant_direct () =
+  debug_only();
+  U.iter @@ fun x ->
+  if is_canonical x then
+    Parent.filtered_iter x @@ fun p ->
+    assert (Structure.mem x (S.get p))
+  else
+    assert (Parent.get x == P.dummy)
+
+let parent_invariant_reverse () =
+  debug_only();
+  U.iter @@ fun p ->
+  let s = S.get p in
+  assert (Structure.forall (fun x -> Parent.mem p x) s)
 
 let parent_invariant () =
-  U.iter @@ fun x ->
-    if is_canonical x then begin
-      Parent.filtered_iter x begin fun p ->
-        assert (Structure.mem x (S.get p))
-      end;
-      (* TODO conversely, check that if [x] has nonnull structure then [x]
-         occurs at least once in the parent list of every child of [x]. *)
-    end
-    else
-      assert (Parent.get x == P.dummy)
+  debug_only();
+  parent_invariant_direct();
+  parent_invariant_reverse()
+
+(* -------------------------------------------------------------------------- *)
 
 (* We maintain the following invariant: for every point [x], if [x] has some
    structure, then either [x] is the hash set (i.e., [H.find x] succeeds and
