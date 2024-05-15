@@ -963,18 +963,19 @@ let[@inline] process_parent (survivor : point) (p : point) =
 (* -------------------------------------------------------------------------- *)
 
 (* [process_equation (x, y)] processes the equation [x = y] after this
-   equation has been extracted out of the waiting queue. It can insert new
-   points into the pending set. It can remove some points from the hash set,
-   but cannot insert any points into the hash set. *)
+   equation has been extracted out of the waiting queue. It merges the
+   equivalence classes of [x] and [y] and processes the parents of the
+   victim, so that they become parents of the survivor, and are moved
+   from the hash set to the pending set. *)
 
 let process_equation (x, y) =
   check();
-  if verbose then say "Processing equation %s = %s.\n%!"
-      (show x) (show y);
+  if verbose then say "Processing equation %s = %s.\n%!" (show x) (show y);
+  (* Canonicalize [x] and [y]. *)
   let x, y = U.find x, U.find y in
-  if verbose then say "  canonical equation is %s = %s.\n%!"
-      (show x) (show y);
+  if verbose then say "  canonical equation is %s = %s.\n%!" (show x) (show y);
   if equal x y then begin
+    (* [x] and [y] are equal. There is nothing to do. *)
     if verbose then say "  equation is satisfied already.\n%!"
   end
   else begin
@@ -986,20 +987,17 @@ let process_equation (x, y) =
     if debug then assert (is_noncanonical victim);
     if verbose then say "  survivor is %s, victim is %s.\n%!"
         (show survivor) (show victim);
-    (* The parents of the victim must now be taken out of the hash set,
-       if they appear in it, and inserted into the pending set. *)
-    (* The parents of the victim are now parents of the survivor. *)
-    (* If [p] has no structure, even though it appears in a parent list,
-       then this implies that its structure must have been destroyed.
-       This point is then no longer a parent; it must be filtered out
-       of the parent list. *)
-    (* If the victim has duplicate parents, these duplicates are detected
-       and skipped. *)
-    if verbose then say "  processing parents of point %s...\n%!"
+    (* Process the parents of the victim. *)
+    (* Thanks to [filtered_iter], duplicate parents are skipped, and former
+       parents whose structure has been destroyed are skipped as well. *)
+    if verbose then say "  processing parents of victim %s...\n%!"
         (show victim);
     Parent.filtered_iter victim (process_parent survivor);
+    (* The victim no longer has a parent list. *)
     Parent.kill victim
   end
+
+(* -------------------------------------------------------------------------- *)
 
 (* [process_equations()] processes every equation in the waiting queue. It
    corresponds to the second inner loop in DST. After this loop, the waiting
