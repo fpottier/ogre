@@ -790,10 +790,10 @@ let construct (s : structure) : point =
 (* The worst-case runtime complexity remains correct. Regardless of which
    strategy the union-find algorithm uses (e.g., union-by-rank or
    union-by-size), for every point [x], the value of [U.find x] changes at
-   most O(log n) times. So, assuming that the maximum arity is [k], for
-   every point [x], the canonical structure of this point changes at most
-   O(klog n) times. This is the number of times where [x] must be taken out
-   of the hash set and re-inserted into [pending]. *)
+   most O(log n) times. So, assuming that the maximum arity of a structure is
+   [k], for every point [x], the canonical structure of this point changes at
+   most O(klog n) times. This is the number of times where [x] must be taken
+   out of the hash set and re-inserted into the pending set. *)
 
 (* In DST, the identity of the victim is decided ahead of time, so the parents
    of the victim can be taken out of the hash set before [union] is called. In
@@ -804,8 +804,8 @@ let construct (s : structure) : point =
 (* -------------------------------------------------------------------------- *)
 
 (* [process_point x] processes the point [x] after this point has been
-   extracted out of [pending]. It can insert new equations in [waiting].
-   It can insert new points into the hash set. *)
+   extracted out of the pending set. It can insert new equations in the
+   waiting queue. It can insert new points into the hash set. *)
 
 (* This function does not consult or update the pending set. *)
 
@@ -818,12 +818,12 @@ let process_point x =
   if debug then parent_invariant();
   if verbose then say "Processing point %s.\n%!" (show x);
   if verbose then say "        current structure is %s.\n%!" (Structure.show (S.get x));
-  (* [x] has just been extracted out of [pending], so [x] cannot be in the
-     hash set. Thus, it is safe to change [x]'s structure; this will not
+  (* [x] has just been extracted out of the pending set, so [x] cannot be in
+     the hash set. Thus, it is safe to change [x]'s structure; this will not
      break the hash set. *)
-  (* [x] has been extracted out of [pending], so its structure is not canonical.
-     Therefore [x] cannot be in the hash set, and no point that is congruent to
-     [x] can be in the hash set, either. *)
+  (* [x] has been extracted out of the pending set, so its structure is not
+     canonical. Therefore [x] cannot be in the hash set, and no point that is
+     congruent to [x] can be in the hash set, either. *)
   if debug then assert (not (H.mem x));
   if debug then assert (S.has_noncanonical_structure x);
   S.canonicalize x;
@@ -852,19 +852,19 @@ let process_point x =
         (* parent lists will be lazily cleaned up *)
 
 (* [process_points] is the first inner loop in DST (page 4). It processes
-   every point in [pending], thereby ensuring that [pending] is empty. It
-   inserts new equations in [waiting]. *)
+   every point in the pending set, thereby ensuring that the pending set is
+   empty. It inserts new equations in the waiting queue. *)
 
 let process_points () =
   if verbose then say "About to process %d pending points.\n%!" (Pending.length());
-  (* Process every point [x] in [pending]. *)
+  (* Process every point [x] in the pending set. *)
   Pending.iter_and_clear process_point;
   if debug then assert (Pending.is_empty())
 
 let[@inline] process_parent_with_structure p =
   match H.remove p with
   (* If [p] or some congruent point [q] was in the hash set
-     then [p] must be inserted in [pending]. *)
+     then [p] must be inserted in the pending set. *)
   | q ->
       (* TODO justify why in fact [p] and [q] must be equal, not just congruent. *)
       if debug then assert (equal p q);
@@ -892,13 +892,13 @@ let[@inline] process_parent survivor p =
   Parent.add survivor p (* TODO sequence of calls to [Parent.add] could be optimized *)
 
 (* [process_equation (x, y)] processes the equation [x = y] after this
-   equation has been extracted out of [waiting]. It can insert new points in
-   [pending]. It can remove some points from the hash set, but cannot insert
-   any points into the hash set. *)
+   equation has been extracted out of [waiting]. It can insert new points into
+   the pending set. It can remove some points from the hash set, but cannot
+   insert any points into the hash set. *)
 
-(* A point is inserted into [pending] only when this point (or some congruent
-   point) is removed from the hash set. Therefore, a point cannot be inserted
-   in [pending] twice. *)
+(* A point is inserted into the pending set only when this point (or some
+   congruent point) is removed from the hash set. Therefore, a point cannot be
+   inserted twice in the pending set. *)
 
 let process_equation (x, y) =
   check();
@@ -920,7 +920,7 @@ let process_equation (x, y) =
     if verbose then say "  survivor is %s, victim is %s.\n%!"
         (show survivor) (show victim);
     (* The parents of the victim must now be taken out of the hash set,
-       if they appear in it, and inserted into [pending]. *)
+       if they appear in it, and inserted into the pending set. *)
     (* The parents of the victim are now parents of the survivor. *)
     (* If [p] has no structure, even though it appears in a parent list,
        then this implies that its structure must have been destroyed.
