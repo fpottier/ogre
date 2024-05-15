@@ -10,7 +10,7 @@ type point =
 let fresh () =
   ()
 
-let fresh' _ =
+let construct _ =
   ()
 
 let merge () () =

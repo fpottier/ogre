@@ -697,67 +697,87 @@ let[@inline] check () =
 
 (* -------------------------------------------------------------------------- *)
 
-(* Creating new points. *)
+(* Creating a new point without structure. *)
 
 let[@inline] fresh () : point =
+  (* Create a new point, *)
   let x = U.fresh() in
+  (* with null structure, *)
   S.push Structure.null;
+  (* and an empty parent list. *)
   Parent.push();
   if verbose then say "Created new point %s (without structure).\n%!" (show x);
   x
 
-(* Invoking [fresh' s] is permitted only if [pending] is empty. This
-   guarantees that the hash set is complete: every point that has some
-   structure is in the hash set. This guarantees that if a point with
-   the desired structure already exists, then it is found. *)
+(* -------------------------------------------------------------------------- *)
 
-(* Because [fresh'] is a public function, we must enforce an additional
-   invariant: whenever the user has control, the pending set is empty. In
-   other words, every public function can assume and must ensure that the
-   pending set is empty. *)
+(* Creating a point with some structure. *)
 
-(* Instead of querying the hash set now and avoiding the construction
-   of a new point when a congruent point already exists, we could
-   systematically create a new point and insert it into [pending].
-   (We would need to relax the main invariant so as to allow points
-   with canonical structure to appear in the pending set.)
-   This is essentially what DST do. *)
+(* Invoking [construct s] is permitted only if the pending set is empty. Then,
+   the main invariant guarantees that the hash set is complete: that is, every
+   point with nonnull structure must be in the hash set and must have
+   canonical structure. Thus, if a point with the desired structure already
+   exists, then it can be found by querying the hash set. *)
 
-let fresh' (s : structure) : point =
+(* Because [construct] is a public function, we must ensure that, whenever the
+   user has control, the pending set is empty. In other words, every public
+   function can assume and must ensure that the pending set is empty. *)
+
+(* An alternative implementation of [construct] would systematically create a
+   new point with the desired structure, without querying the hash set, insert
+   this point into the pending set, and stabilize the algorithm. This approach
+   would be slightly simpler, but less efficient. Furthermore, it apparently
+   would require relaxing the main invariant by allowing points with canonical
+   structure to appear in the pending set. This approach is (implicitly)
+   adopted in the DST paper. *)
+
+let construct (s : structure) : point =
+
   if debug then assert (Structure.nonnull s);
   if debug then assert (Pending.is_empty());
   if verbose then say "Considering point creation request (with structure).\n%!";
   if verbose then say "  requested structure is %s.\n%!" (Structure.show s);
+
+  (* First, canonicalize the requested structure [s]. *)
   let s = Structure.canonicalize s in
   if verbose then say "  canonical structure is %s.\n%!" (Structure.show s);
-  (* There is no way of querying the hash set with the structure [s].
-     To do so, we must first create a point [x] with structure [s].
-     Then, we can query the hash set about [x]. *)
+
+  (* There is no way of querying the hash set with the structure [s]. Instead,
+     we must first create a point [x] with structure [s]. Then, we can query
+     the hash set with [x]. *)
   let x = U.fresh() in
   S.push s;
-  (* Query the hash set to determine whether a point with the same
-     structure already exists. If not, record the existence of the
-     new point [x] in the hash set. *)
+  (* At this point, [x] does not (yet) have a parent list. *)
+
+  (* Query the hash set to determine whether a point with structure [s]
+     already exists. If not, insert [x] into the hash set. *)
   match H.find_else_add x with
+
   | x' ->
-      if debug then assert (Structure.equal s (S.get x'));
-      (* A point [x'] with the desired structure already exists.
-         Undo the creation of [x], and return [x']. *)
+      (* A point [x'] with structure [s] already exists. *)
+      if debug then assert (Structure.equal (S.get x') s);
+      (* Undo the creation of [x] and return [x']. *)
       U.drop x;
-      S.drop ();
+      S.drop();
       if verbose then say "  existing point %s has this structure.\n%!" (show x');
       x'
+
   | exception Not_found ->
+      (* No point with structure [s] exists. [x] has been inserted into the
+         hash set. *)
       if verbose then say "  no existing point has this structure.\n%!";
       if verbose then say "  created new point %s.\n%!" (show x);
       if verbose then say "  hash set: %s\n%!" (H.show());
-      (* Record a parent link from every point that occurs in [s]
-         to the new point [x]. *)
+      (* create an entry for [x] in the parent vector. *)
+      (* [x]'s parent list is empty. *)
       Parent.push();
-      Structure.iter (fun (child : point) -> Parent.add child x) s;
-        (* Duplicate parents can appear if a child occurs several times
-           in the structure [s]. This is permitted. They will be detected
-           and eliminated if and when this parent list is scanned. *)
+      (* There remains to record that [x] is a parent of every point that
+         appears in [s]. *)
+      (* If a child appears several times in [s], then the point [x] will
+         appear several times in this child's parent list. This is permitted.
+         Duplicate entries will be detected and eliminated if and when this
+         parent list is scanned. *)
+      Structure.iter (fun child -> Parent.add child x) s;
       x
 
 (* -------------------------------------------------------------------------- *)
@@ -930,6 +950,10 @@ let stabilize () =
     process_equations();
     process_points();
   done
+  (* TODO is it desirable to make [stabilize] a public function, or should
+          we auto-stabilize? e.g. [equiv] could stabilize first.
+          Would it be beneficial or anti-beneficial to stabilize before [construct]?
+          Is it a bad idea to use [construct] when some equations are pending? *)
   (* TODO are there better strategies than "all equations first, all points
      next, repeat"? Some work might be saved if a point is renumbered several
      times before this is propagated to its parents. Prioritize equations
@@ -950,8 +974,9 @@ let[@inline] fresh () =
   check();
   x
 
-let[@inline] fresh' s =
-  let x = fresh' s in
+let[@inline] construct s =
+  assert (Structure.nonnull s);
+  let x = construct s in
   check();
   x
 

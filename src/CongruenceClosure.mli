@@ -50,17 +50,26 @@ end
 
 module Make (Structure : STRUCTURE) () : sig
 
+  (**A point can be thought of as a variable. *)
   type point
 
+  (**A structure is a term of depth 1 whose leaves are points. *)
   type structure =
     point Structure.t
 
-  val equiv : point -> point -> bool
-
+  (**[fresh()] creates a new point. This point carries no structure:
+     that is, no equality about it is known. *)
   val fresh : unit -> point
-  val fresh' : structure -> point
+
+  (**[construct s] returns a point whose structure is [s] or equivalent to
+     [s]. This may be a new point; this may also be a pre-existing point, if
+     a point with the desired structure already exists. The structure [s]
+     must be nonnull. *)
+  val construct : structure -> point
 
   val merge : point -> point -> unit
   val stabilize : unit -> unit
+
+  val equiv : point -> point -> bool
 
 end
