@@ -809,12 +809,13 @@ let construct (s : structure) : point =
 
 (* This function does not consult or update the pending set. *)
 
+(* Depending on certains details (is [x] extracted out of the pending set
+   before or after calling [process_point x]? are several points at a time
+   extracted out of the pending set?), the main invariant may or may not
+   hold at the beginning and end of [process_point]. So, we do not call
+   [check()]. *)
+
 let process_point x =
-  (* One might wish to call [check()] here. However, the main invariant does not
-     actually hold here. The use of [Pending.iter_and_clear] in [process_points]
-     delays the extraction of [x] out of the pending set. *)
-  (* TODO if we stop using [Pending.iter_and_clear] and extract just one element
-     at a time out of the pending set, then [check()] can be called. *)
   if debug then parent_invariant();
   if verbose then say "Processing point %s.\n%!" (show x);
   if verbose then say "        current structure is %s.\n%!" (Structure.show (S.get x));
