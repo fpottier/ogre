@@ -4,8 +4,6 @@ module B = Common.Benchmark
 
 let n = 100_000_000
 
-let u = n
-
 let array_shuffle ~rand a = (* Fisher-Yates *)
   let open Array in
   for i = length a - 1 downto 1 do
