@@ -740,7 +740,8 @@ let[@inline] fresh () : point =
   S.push Structure.null;
   (* and an empty parent list. *)
   Parent.push();
-  if verbose then say "Created new point %s (without structure).\n%!" (show x);
+  if verbose then
+    say "Created new point %s (without structure).\n%!" (show x);
   x
 
 (* -------------------------------------------------------------------------- *)
@@ -769,12 +770,15 @@ let construct (s : structure) : point =
 
   if debug then assert (Structure.nonnull s);
   if debug then assert (Pending.is_empty());
-  if verbose then say "Considering point creation request (with structure).\n%!";
-  if verbose then say "  requested structure is %s.\n%!" (Structure.show s);
+  if verbose then
+    say "Considering point creation request (with structure).\n%!";
+  if verbose then
+    say "  requested structure is %s.\n%!" (Structure.show s);
 
   (* First, canonicalize the requested structure [s]. *)
   let s = Structure.canonicalize s in
-  if verbose then say "  canonical structure is %s.\n%!" (Structure.show s);
+  if verbose then
+    say "  canonical structure is %s.\n%!" (Structure.show s);
 
   (* There is no way of querying the hash set with the structure [s]. Instead,
      we must first create a point [x] with structure [s]. Then, we can query
@@ -793,7 +797,8 @@ let construct (s : structure) : point =
       (* Undo the creation of [x] and return [x']. *)
       U.drop x;
       S.drop();
-      if verbose then say "  existing point %s has this structure.\n%!" (show x');
+      if verbose then
+        say "  existing point %s has this structure.\n%!" (show x');
       x'
 
   | exception Not_found ->
@@ -891,7 +896,8 @@ let process_point x =
       if debug then assert (not (equal x x'));
       (* [x] and [x'] may or may not lie in the same equivalence class. *)
       (* Schedule the equation [x = x'] for later processing. *)
-      if verbose then say "  scheduling equation %s = %s.\n%!" (show x) (show x');
+      if verbose then
+        say "  scheduling equation %s = %s.\n%!" (show x) (show x');
       Waiting.insert x x';
       (* Redundant structure elimination (RSE). The structure of [x] is now
          redundant, because [x'] carries the same structure as [x], and the
@@ -956,7 +962,8 @@ let[@inline] process_parent (survivor : point) (p : point) =
          pending set. This point is in fact moved from the hash set to the
          pending set. Therefore, a point cannot appear twice in the pending
          set. *)
-      if verbose then say "      point %s moved from hash set to pending set.\n%!" (show p);
+      if verbose then
+        say "      point %s moved from hash set to pending set.\n%!" (show p);
       if verbose then say "      hash set: %s\n%!" (H.show());
       if verbose then say "      pending set: %s\n%!" (Pending.show())
 
@@ -999,25 +1006,31 @@ let process_equation (x, y) =
 
 (* -------------------------------------------------------------------------- *)
 
-(* [process_equations()] processes every equation in the waiting queue. It
-   corresponds to the second inner loop in DST. After this loop, the waiting
-   queue is empty. *)
+(* [process_equations()] processes every equation in the waiting queue. After
+   this loop, the waiting queue is empty. *)
+
+(* This corresponds to the second inner loop in the DST paper. *)
 
 let process_equations () =
-  if debug then assert (Pending.is_empty());
-  if verbose then say "About to process %d waiting equations.\n%!" (Waiting.length());
+  if verbose then
+    say "About to process %d waiting equations.\n%!" (Waiting.length());
   Waiting.iter_and_clear process_equation;
   if debug then assert (Waiting.is_empty())
+
+(* -------------------------------------------------------------------------- *)
 
 (* [process_points] is the first inner loop in DST (page 4). It processes
    every point in the pending set, thereby ensuring that the pending set is
    empty. It inserts new equations in the waiting queue. *)
 
 let process_points () =
-  if verbose then say "About to process %d pending points.\n%!" (Pending.length());
+  if verbose then
+    say "About to process %d pending points.\n%!" (Pending.length());
   (* Process every point [x] in the pending set. *)
   Pending.iter_and_clear process_point;
   if debug then assert (Pending.is_empty())
+
+(* -------------------------------------------------------------------------- *)
 
 let stabilize () =
   if debug then assert (Pending.is_empty());
@@ -1030,9 +1043,11 @@ let stabilize () =
           Would it be beneficial or anti-beneficial to stabilize before [construct]?
           Is it a bad idea to use [construct] when some equations are pending? *)
   (* TODO are there better strategies than "all equations first, all points
-     next, repeat"? Some work might be saved if a point is renumbered several
-     times before this is propagated to its parents. Prioritize equations
-     over points? Process pending points bottom up? *)
+     next, repeat"? Some work is saved if a point is renumbered several
+     times before this is propagated to its parents, or if several children
+     are renumbered before their common parent is updated. Prioritize equations
+     over points? Process pending points bottom up? Should the pending set
+     be a priority queue? *)
 
 let[@inline] merge (x : point) (y : point) =
   Waiting.insert x y
