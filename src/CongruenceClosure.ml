@@ -876,35 +876,45 @@ let process_point x =
 
 (* -------------------------------------------------------------------------- *)
 
-let[@inline] process_parent_with_structure p =
+(* [process_parent survivor p] is invoked after two equivalence classes have
+   been merged. [survivor] is the survivor. [p] is a parent of the victim with
+   nonnull structure. *)
+
+(* When this function is invoked, the main invariant does not hold; it has
+   been broken by the [union] operation. The point of this function is to
+   help repair it. *)
+
+let[@inline] process_parent (survivor : point) (p : point) =
+  if verbose then say "    processing parent %s.\n%!" (show p);
+  if debug then assert (S.has_structure p);
+  (* Because [p] is a parent of the victim, and because the victim is no
+     longer canonical (the union has taken place already), [p] must have
+     noncanonical structure. *)
+  if debug then assert (not (Structure.is_canonical (S.get p)));
+  (* [p]'s structure must NOT be canonicalized here, because [p] may be
+     in the hash set, and one must not update the structure of a point
+     in the hash set. *)
+  (* [p] is now a parent of the survivor. *)
+  Parent.add survivor p;
+  (* If [p] is in the hash set, then it must be moved out of it
+     and into the pending set. *)
   match H.remove p with
-  (* If [p] or some congruent point [q] was in the hash set
-     then [p] must be inserted in the pending set. *)
+
+  | exception Not_found ->
+      (* [p] is not in the hash set, therefore must be in the pending set
+         already. There is nothing to do. *)
+      if debug then assert (Pending.mem p);
+      if verbose then say "      point %s is not in the hash set.\n%!" (show p)
+
   | q ->
       (* TODO justify why in fact [p] and [q] must be equal, not just congruent. *)
       if debug then assert (equal p q);
       if verbose then say "      point %s removed from the hash set.\n%!" (show q);
       if verbose then say "      hash set: %s\n%!" (H.show());
-      if debug then assert (not (Pending.mem p)); (* costly! TODO remove *)
+      if debug then assert (not (Pending.mem p));
       Pending.insert p;
-      if verbose then say "      point %s inserted in pending.\n%!" (show p)
-  | exception Not_found ->
-      if verbose then say "      point %s is not in the hash set.\n%!" (show p);
-      if verbose then say "      pending points: %s\n%!" (Pending.show());
-      if verbose then say "      hash set: %s\n%!" (H.show());
-      if debug then assert (Pending.mem p) (* costly! TODO remove *)
-
-let[@inline] process_parent survivor p =
-  (* TODO note that the invariant does NOT hold here; it is broken by [union] *)
-  if verbose then say "    processing parent %s.\n%!" (show p);
-  if debug then assert (S.has_structure p);
-  if debug then assert (not (Structure.is_canonical (S.get p)));
-  (* Note that [p] must *not* be canonicalized here, because we are
-     pretending that the above [union] operation did not yet happen,
-     and because it is unsafe to canonicalize a point that might be
-     in the hash set. *)
-  process_parent_with_structure p;
-  Parent.add survivor p (* TODO sequence of calls to [Parent.add] could be optimized *)
+      if verbose then say "      point %s inserted in pending.\n%!" (show p);
+      if verbose then say "      pending set: %s\n%!" (Pending.show())
 
 (* [process_equation (x, y)] processes the equation [x = y] after this
    equation has been extracted out of [waiting]. It can insert new points into
