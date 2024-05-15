@@ -130,6 +130,8 @@ type structure =
 
 module Structure = struct
 
+  type t = structure
+
   let null : structure =
     Structure.null
 
@@ -686,6 +688,33 @@ let main_invariant n =
 
 (* -------------------------------------------------------------------------- *)
 
+(* The algorithm maintains a distinct-structure invariant: two distinct points
+   cannot have the same (nonnull) structure. In other words, two congruent
+   points must be equal. *)
+
+(* Two distinct points CAN have equivalent (nonnull) structures,
+   but cannot have equal (nonnull) structures. *)
+
+(* Because this invariant can be temporarily broken, one should not hastily
+   conclude that congruence and equality are synonymous. They can be distinct
+   relations. Furthermore, the congruence relation changes when the structure
+   a point is updated, whereas equality is a persistent (immutable) relation. *)
+
+let distinct_structure_invariant () =
+  debug_only();
+  (* Construct a mapping of structures to points -- the inverse of the
+     structure table. Check that no structure appears twice. *)
+  let module T = Hashtbl.Make(Structure) in
+  let table = T.create 128 in
+  U.iter @@ fun x ->
+  let s = S.get x in
+  if Structure.nonnull s then begin
+    assert (not (T.mem table s));
+    T.add table s x
+  end
+
+(* -------------------------------------------------------------------------- *)
+
 (* Put all invariants together. *)
 
 let check () =
@@ -694,7 +723,8 @@ let check () =
   assert (S.length() = n);
   assert (Parent.length() = n);
   main_invariant n;
-  parent_invariant()
+  parent_invariant();
+  distinct_structure_invariant()
 
 let[@inline] check () =
   if debug then check()
@@ -853,8 +883,8 @@ let process_point x =
       if verbose then say "  hash set: %s\n%!" (H.show());
 
   | x' ->
-      (* A point [x'] with the same structure as [x] already exists
-         in the hash set. *)
+      (* A point [x'] with the same structure as [x] already exists in the
+         hash set. (Here, the distinct-structure invariant is broken.) *)
       if debug then assert (Structure.equal (S.get x') (S.get x));
       if verbose then say "  found point %s in the hash set.\n%!" (show x');
       (* Because [x] is not in the hash set, [x] and [x'] must be distinct points. *)
@@ -869,7 +899,8 @@ let process_point x =
          the same equivalence class to have the same structure. To eliminate
          this redundancy, we destroy the structure of [x]. Thus, the main
          invariant is preserved, even though [x] is now neither in the hash
-         set nor in the pending set. *)
+         set nor in the pending set. And, the distinct-structure invariant is
+         repaired. *)
       (* Any occurrence of [x] in a parent list is now garbage, as [x] has
          no structure. Parent lists are cleaned up when they are scanned. *)
       S.destroy x
@@ -883,6 +914,8 @@ let process_point x =
 (* When this function is invoked, the main invariant does not hold; it has
    been broken by the [union] operation. The point of this function is to
    help repair it. *)
+
+(* The distinct-structure invariant does hold. It is not broken by [union]. *)
 
 let[@inline] process_parent (survivor : point) (p : point) =
   if verbose then say "    processing parent %s.\n%!" (show p);
@@ -906,15 +939,20 @@ let[@inline] process_parent (survivor : point) (p : point) =
       if debug then assert (Pending.mem p);
       if verbose then say "      point %s is not in the hash set.\n%!" (show p)
 
-  | q ->
-      (* TODO justify why in fact [p] and [q] must be equal, not just congruent. *)
-      if debug then assert (equal p q);
-      if verbose then say "      point %s removed from the hash set.\n%!" (show q);
-      if verbose then say "      hash set: %s\n%!" (H.show());
+  | p' ->
+      (* Some point [p'] that is congruent with [p] was in the hash set, and
+         has just been extracted out of it. The distinct-structure invariant
+         implies that [p] and [p'] must in fact be the same point. *)
+      if debug then assert (equal p p');
+      (* [p] was in the hash set, so cannot be in the pending set. *)
       if debug then assert (not (Pending.mem p));
+      (* Insert it. *)
       Pending.insert p;
-      if verbose then say "      point %s inserted in pending.\n%!" (show p);
+      if verbose then say "      point %s moved from hash set to pending set.\n%!" (show p);
+      if verbose then say "      hash set: %s\n%!" (H.show());
       if verbose then say "      pending set: %s\n%!" (Pending.show())
+
+(* -------------------------------------------------------------------------- *)
 
 (* [process_equation (x, y)] processes the equation [x = y] after this
    equation has been extracted out of [waiting]. It can insert new points into
