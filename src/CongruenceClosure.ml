@@ -917,6 +917,10 @@ let process_point x =
 
 (* The distinct-structure invariant does hold. It is not broken by [union]. *)
 
+(* In short, [process_parent survivor p] records that [p] is now a parent of
+   [survivor] and moves [p] from the hash set to the pending set, unless [p]
+   is in the pending set already. *)
+
 let[@inline] process_parent (survivor : point) (p : point) =
   if verbose then say "    processing parent %s.\n%!" (show p);
   if debug then assert (S.has_structure p);
@@ -948,6 +952,10 @@ let[@inline] process_parent (survivor : point) (p : point) =
       if debug then assert (not (Pending.mem p));
       (* Insert it. *)
       Pending.insert p;
+      (* This is the only place in the code where a point is inserted into the
+         pending set. This point is in fact moved from the hash set to the
+         pending set. Therefore, a point cannot appear twice in the pending
+         set. *)
       if verbose then say "      point %s moved from hash set to pending set.\n%!" (show p);
       if verbose then say "      hash set: %s\n%!" (H.show());
       if verbose then say "      pending set: %s\n%!" (Pending.show())
@@ -955,13 +963,9 @@ let[@inline] process_parent (survivor : point) (p : point) =
 (* -------------------------------------------------------------------------- *)
 
 (* [process_equation (x, y)] processes the equation [x = y] after this
-   equation has been extracted out of [waiting]. It can insert new points into
-   the pending set. It can remove some points from the hash set, but cannot
-   insert any points into the hash set. *)
-
-(* A point is inserted into the pending set only when this point (or some
-   congruent point) is removed from the hash set. Therefore, a point cannot be
-   inserted twice in the pending set. *)
+   equation has been extracted out of the waiting queue. It can insert new
+   points into the pending set. It can remove some points from the hash set,
+   but cannot insert any points into the hash set. *)
 
 let process_equation (x, y) =
   check();
@@ -997,9 +1001,9 @@ let process_equation (x, y) =
     Parent.kill victim
   end
 
-(* [process_equations()] processes every equation in the [waiting] queue. It
-   corresponds to the second inner loop in DST. After this loop, [waiting] is
-   empty. *)
+(* [process_equations()] processes every equation in the waiting queue. It
+   corresponds to the second inner loop in DST. After this loop, the waiting
+   queue is empty. *)
 
 let process_equations () =
   if debug then assert (Pending.is_empty());
@@ -1039,8 +1043,8 @@ let[@inline] merge (x : point) (y : point) =
 
 (* Build [check] into some of the public functions. *)
 
-(* [merge] inserts an equation into [waiting], and [waiting] does not influence
-   [check], so there is no need to build [check] into [merge]. *)
+(* [merge] inserts an equation into the waiting queue, and [waiting] does not
+   influence [check], so there is no need to build [check] into [merge]. *)
 
 let[@inline] fresh () =
   let x = fresh() in
