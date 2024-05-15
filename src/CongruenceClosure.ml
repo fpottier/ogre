@@ -270,6 +270,9 @@ module S = struct
     let s = get x in
     Structure.nonnull s && not (Structure.is_canonical s)
 
+  let show (x : point) =
+    Structure.show (get x)
+
 end
 
 (* -------------------------------------------------------------------------- *)
@@ -586,7 +589,7 @@ end
 
 (* -------------------------------------------------------------------------- *)
 
-(* The parent lists satisfy the following invariant:
+(* The parent lists satisfy the parent invariant:
 
    + For every canonical point [x],
      for every point [p] in [x]'s parent list,
@@ -624,7 +627,7 @@ let parent_invariant () =
 
 (* -------------------------------------------------------------------------- *)
 
-(* The hash set and pending set satisfy the following invariant:
+(* The hash set and pending set satisfy the main invariant:
 
    + For every point [x] with nonnull structure,
      either [x] is in the hash set
@@ -646,7 +649,8 @@ let parent_invariant () =
      and must have canonical structure.
 
    + Because the hash set cannot contain two distinct yet congruent points,
-     two distinct points cannot have the same (nonnull) structure. *)
+     two distinct points cannot have the same (nonnull) structure. This shows
+     that redundant structure elimination (RSE) is correctly performed. *)
 
 let main_invariant n =
   debug_only();
@@ -763,8 +767,8 @@ let construct (s : structure) : point =
       x'
 
   | exception Not_found ->
-      (* No point with structure [s] exists. [x] has been inserted into the
-         hash set. *)
+      (* No point with structure [s] existed in the hash set,
+         so [x] has been inserted into the hash set. *)
       if verbose then say "  no existing point has this structure.\n%!";
       if verbose then say "  created new point %s.\n%!" (show x);
       if verbose then say "  hash set: %s\n%!" (H.show());
@@ -804,10 +808,13 @@ let construct (s : structure) : point =
 (* -------------------------------------------------------------------------- *)
 
 (* [process_point x] processes the point [x] after this point has been
-   extracted out of the pending set. It can insert new equations in the
-   waiting queue. It can insert new points into the hash set. *)
+   extracted out of the pending set. It canonicalizes [x]'s structure. Then,
+   it either inserts the point [x] into the hash set or schedules an equation
+   [x = x'], where [x'] is an existing point with the same structure. *)
 
 (* This function does not consult or update the pending set. *)
+
+(* This function exhibits some analogies with [construct]. *)
 
 (* Depending on certains details (is [x] extracted out of the pending set
    before or after calling [process_point x]? are several points at a time
@@ -816,51 +823,58 @@ let construct (s : structure) : point =
    [check()]. *)
 
 let process_point x =
+
   if debug then parent_invariant();
   if verbose then say "Processing point %s.\n%!" (show x);
-  if verbose then say "        current structure is %s.\n%!" (Structure.show (S.get x));
-  (* [x] has just been extracted out of the pending set, so [x] cannot be in
-     the hash set. Thus, it is safe to change [x]'s structure; this will not
-     break the hash set. *)
+  if verbose then say "        current structure is %s.\n%!" (S.show x);
+
   (* [x] has been extracted out of the pending set, so its structure is not
      canonical. Therefore [x] cannot be in the hash set, and no point that is
      congruent to [x] can be in the hash set, either. *)
   if debug then assert (not (H.mem x));
   if debug then assert (S.has_noncanonical_structure x);
+
+  (* [x] has just been extracted out of the pending set, so [x] cannot be in
+     the hash set. Thus, it is safe to change [x]'s structure; this will not
+     break the hash set. *)
+  (* Canonicalize [x]'s structure. *)
   S.canonicalize x;
-  if verbose then say "  canonicalized structure is %s.\n%!" (Structure.show (S.get x));
+  if verbose then say "  canonicalized structure is %s.\n%!" (S.show x);
+
+  (* Query the hash set to determine whether a point with structure [s]
+     already exists. If not, insert [x] into the hash set. *)
   match H.find_else_add x with
+
   | exception Not_found ->
-      (* The point [x] is not in the hash set. Add it. *)
-      if verbose then say "  not found in the hash set; adding point %s.\n%!" (show x);
-      if verbose then say "  hash set: %s\n%!" (H.show())
-  | y ->
-      (* Some point [y], whose structure is the same as the structure
-         of [x], is in the hash set. *)
-      if debug then assert (Structure.equal (S.get x) (S.get y));
-      if verbose then say "  found point %s in the hash set.\n%!" (show y);
-      (* Because [x] is not in the hash set, [x] and [y] must be distinct points. *)
-      if debug then assert (not (equal x y));
-      (* [x] and [y] may or may not lie in the same equivalence class. *)
-      (* Schedule the equation [x = y] for later processing. *)
-      if verbose then say "  scheduling equation %s = %s.\n%!" (show x) (show y);
+      (* No point with the same structure as [x] existed in the hash set,
+         so [x] has been inserted into the hash set. *)
+      if verbose then say "  no existing point has this structure.\n%!";
+      if verbose then say "  inserted point %s into the hash set.\n%!" (show x);
       if verbose then say "  hash set: %s\n%!" (H.show());
-      Waiting.insert x y;
-      (* EXPERIMENTAL. The structure of [x] is now redundant, as [y] carries the
-         same structure, and the equation [x = y] is waiting. To eliminate this
-         redundancy, destroy the structure of [x]. *)
+
+  | x' ->
+      (* A point [x'] with the same structure as [x] already exists
+         in the hash set. *)
+      if debug then assert (Structure.equal (S.get x') (S.get x));
+      if verbose then say "  found point %s in the hash set.\n%!" (show x');
+      (* Because [x] is not in the hash set, [x] and [x'] must be distinct points. *)
+      if debug then assert (not (equal x x'));
+      (* [x] and [x'] may or may not lie in the same equivalence class. *)
+      (* Schedule the equation [x = x'] for later processing. *)
+      if verbose then say "  scheduling equation %s = %s.\n%!" (show x) (show x');
+      Waiting.insert x x';
+      (* Redundant structure elimination (RSE). The structure of [x] is now
+         redundant, because [x'] carries the same structure as [x], and the
+         equation [x = x'] has been scheduled. We cannot allow two points in
+         the same equivalence class to have the same structure. To eliminate
+         this redundancy, we destroy the structure of [x]. Thus, the main
+         invariant is preserved, even though [x] is now neither in the hash
+         set nor in the pending set. *)
+      (* Any occurrence of [x] in a parent list is now garbage, as [x] has
+         no structure. Parent lists are cleaned up when they are scanned. *)
       S.destroy x
-        (* parent lists will be lazily cleaned up *)
 
-(* [process_points] is the first inner loop in DST (page 4). It processes
-   every point in the pending set, thereby ensuring that the pending set is
-   empty. It inserts new equations in the waiting queue. *)
-
-let process_points () =
-  if verbose then say "About to process %d pending points.\n%!" (Pending.length());
-  (* Process every point [x] in the pending set. *)
-  Pending.iter_and_clear process_point;
-  if debug then assert (Pending.is_empty())
+(* -------------------------------------------------------------------------- *)
 
 let[@inline] process_parent_with_structure p =
   match H.remove p with
@@ -944,6 +958,16 @@ let process_equations () =
   if verbose then say "About to process %d waiting equations.\n%!" (Waiting.length());
   Waiting.iter_and_clear process_equation;
   if debug then assert (Waiting.is_empty())
+
+(* [process_points] is the first inner loop in DST (page 4). It processes
+   every point in the pending set, thereby ensuring that the pending set is
+   empty. It inserts new equations in the waiting queue. *)
+
+let process_points () =
+  if verbose then say "About to process %d pending points.\n%!" (Pending.length());
+  (* Process every point [x] in the pending set. *)
+  Pending.iter_and_clear process_point;
+  if debug then assert (Pending.is_empty())
 
 let stabilize () =
   if debug then assert (Pending.is_empty());
