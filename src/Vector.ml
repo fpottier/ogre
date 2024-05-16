@@ -24,19 +24,11 @@ let[@inline] capacity v =
   assert (v.length <= capacity);
   capacity
 
-(* [new_data_array capacity] allocates a new data array
-   whose capacity is [capacity]. *)
+(* [new_data_array capacity] allocates a new data array whose capacity
+   is [capacity]. We do not assume that the array is initialized. *)
 
 let[@inline] new_data_array capacity default =
   A.make capacity default
-
-(* [blit data1 ofs1 len1 data2 ofs2] copies a segment of the array [data1],
-   described by offset [ofs1] and length [len1], into a segment of the array
-   [data2], described by offset [ofs2] and length [len1]. *)
-
-let[@inline] blit data1 ofs1 len1 data2 ofs2 =
-  let len = len1 in
-  A.blit data1 ofs1 data2 ofs2 len
 
 (* [sub data ofs len] creates a new data array and copies the segment
    described by [data], [ofs] and [len] into it. *)
@@ -122,7 +114,7 @@ let set_lower_capacity v new_capacity =
 let set_higher_capacity v new_capacity =
   assert (new_capacity > capacity v);
   let new_data = new_data_array new_capacity v.default in
-  blit v.data 0 v.length new_data 0;
+  A.blit v.data 0 new_data 0 v.length ;
   v.data <- new_data
 
 let set_capacity v new_capacity =
