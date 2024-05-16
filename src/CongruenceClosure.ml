@@ -29,10 +29,10 @@ open Verbose
 (* we optimize the creation of fresh points with structure *)
 (* we perform redundant structure elimination (RSE) within an equivalence class *)
 (*   which implies filtering parent lists *)
+(* the DST algorithm alternates between processing equations and processing
+   points; we explore other strategies (e.g., we favor equations over points,
+   and we attempt to process points in a bottom-up manner) *)
 (* the paper does not explicitly state the algorithm's key invariants; we do *)
-(* TODO check whether our invariants are strong enough to imply functional
-        correctness; how do we prove that, after stabilization, congruence
-        closure has been achieved? i.e., congruent => equivalent, I think *)
 
 (* -------------------------------------------------------------------------- *)
 
