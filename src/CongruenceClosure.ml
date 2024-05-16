@@ -3,17 +3,38 @@ open Verbose
 (* This module offers an implementation of Downey, Sethi and Tarjan's
    congruence closure algorithm (1980), hereafter referred to as DST. *)
 
-(* We have up to three notions of "equality" or "equivalence" on points, so it
-   is worth making the terminology clear. *)
-(* Two points are equal when they are the same point. (This notion of equality
-   does not change over time.) *)
-(* We say that two points are equivalent when they are (currently) in the same
-   equivalence class (of the union-find algorithm). We say that two points are
-   congruent when their (current) structures are equal. *)
+(* -------------------------------------------------------------------------- *)
+
+(* To understand this algorithm, it is necessary to understand up front that
+   we work with three equivalence relations on points:
+
+   + Two points are EQUAL when they are the same point. This notion of
+     equality does not change over time.
+
+   + Two points are (currently) EQUIVALENT when they are (currently) in the
+     same equivalence class of the union-find data structure. This notion
+     of equivalence evolves over time: two points that are not equivalent
+     can become equivalent. Two points that are currently equivalent remain
+     equivalent forever.
+
+   + Two points (with nonnull structure) are (currently) CONGRUENT when their
+     (current) structures are equal. The structure of a point can change over
+     time, so the congruence relation changes over time as well. *)
+
 (* The hash set uses congruence as its built-in notion of "equivalence". So,
    when one asks "is [x] in the hash set?" or "please remove [x] from the hash
    set", the element that is found or removed is not necessarily [x], but can
-   be a point [y] that is (currently) congruent with [x]. *)
+   be a point [x'] that is (currently) congruent with [x]. In fact, the "hash
+   set" should perhaps be referred to as a "setoid"; the "set" intuition is
+   misleading. *)
+
+(* The algorithm maintains a "congruence invariant" which guarantees that two
+   congruent points must in fact be equal. So (unless the invariant has been
+   temporarily broken), congruence and equality are in fact the same relation.
+   This is not a priori obvious, though, so it is preferable to think of these
+   relations as distinct relations. *)
+
+(* -------------------------------------------------------------------------- *)
 
 (* Variations / improvements over the DST paper: *)
 (* the paper refers has an immutable graph and a single data structure, the "signature table",
