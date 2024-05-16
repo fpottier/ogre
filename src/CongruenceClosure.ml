@@ -36,24 +36,62 @@ open Verbose
 
 (* -------------------------------------------------------------------------- *)
 
-(* Variations / improvements over the DST paper: *)
-(* the paper refers has an immutable graph and a single data structure, the "signature table",
-   whereas we distinguish the hash set [H] and the structure table [S], and the structure table
-   is mutable for two reasons: 1- structures can be canonicalized; 2- the structure of a point
-   can be destroyed (RSE). *)
-(* the paper does not make it clear that the hash set works up to congruence *)
-(* the paper does not make it clear whether the [equal]/[hash] functions that
-   are given to the hash set do or do not call [U.find] *)
-(* the DST algorithm controls the direction of the union-find edges;
-   we let the union-find algorithm choose which class disappears *)
-(* we do not impose a restriction to structures of arity 2 *)
-(* we optimize the creation of fresh points with structure *)
-(* we perform redundant structure elimination (RSE) within an equivalence class *)
-(*   which implies filtering parent lists *)
-(* the DST algorithm alternates between processing equations and processing
-   points; we explore other strategies (e.g., we favor equations over points,
-   and we attempt to process points in a bottom-up manner) *)
-(* the paper does not explicitly state the algorithm's key invariants; we do *)
+(* Although this code is based on Downey, Sethi and Tarjan's paper,
+   we deviate from the paper's algorithm, and possibly improve it,
+   in several ways: *)
+
+(* + The description of the "signature table" in the paper is not entirely
+     clear. E.g., "delete(v)" is supposed to "delete v from the signature
+     table if it is present"; but is v recognized based on its identity,
+     or based on its signature? does the signature of a point implicitly
+     change when a union operation takes place? in other words, when the
+     authors refer to "the signature of v", does this refer to a signature
+     that has been computed in the past and is now stored in memory, or does
+     this refer to a signature that is recomputed on the fly when needed?
+
+     In contrast, we distinguish a hash set [H] and a structure table [S].
+     As long as a point is in the hash set, its structure does not change.
+     When a point is not in the hash set, its structure can change on two
+     occasions: 1- its structure can be canonicalized; 2- its structure
+     can be destroyed (RSE).
+
+  + Within an equivalence class, we perform Redundant Structure Elimination
+    (RSE). We guarantee that two distinct points (with nonnull structure)
+    cannot have the same structure. When the algorithm is idle, we guarantee a
+    stronger property: two distinct points (with nonnull structure) cannot
+    have equivalent structure. When the algorithm detects that two points have
+    redundant structures, one of these structures is destroyed. This leads to
+    reduced space occupation (fewer structures; fewer parent edges), reduced
+    work, and stronger invariants. The algorithm in the paper does not seem to
+    have this feature; there, the "graph" is immutable.
+
+   + The algorithm in the paper alternates between processing equations and
+     processing points; we explore other strategies. In particular, we favor
+     processing equations over processing points, and we attempt to process
+     points in a bottom-up manner, insofar as possible. These strategies are
+     expected to reduce the total work performed by the algorithm.
+
+  + When two equivalence classes are merged, the algorithm in the paper
+    decides which class is the survivor and which class is the victim: the
+    class that has fewer parents is the vicim. In contrast, we let the
+    union-find data structure decide which class disappears. This seems more
+    modular, and offers the same worst-case time complexity guarantee.
+
+  + The algorithm in the paper imposes a restriction to structures of
+    arity 2. It is somewhat unclear why this is necessary or useful.
+    We impose no such restriction, and parameterize the algorithm over
+    the structure of terms.
+
+  + The presentation in the paper seems to assume that all points and
+    equations are given first and that the congruence closure is computed
+    next. We offer a more incremental API that allows constructing new points,
+    declaring new equations, and querying the equivalence relation, in an
+    arbitrary order. The congruence closure is computed only when the user
+    queries the equivalence relation.
+
+  + The paper does not explicitly state the algorithm's key invariants;
+    we do, and we perform random testing to ensure that our invariants
+    hold, with high likelihood. *)
 
 (* -------------------------------------------------------------------------- *)
 
