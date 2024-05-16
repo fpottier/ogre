@@ -50,10 +50,11 @@ end
 
 module Make (Structure : STRUCTURE) () : sig
 
-  (**A point can be thought of as a variable. *)
+  (**A point can be thought of as a variable [x]. *)
   type point
 
-  (**A structure is a term of depth 1 whose leaves are points. *)
+  (**A structure is a term of depth 1 whose leaves are points.
+     Examples of structures are [f(x)] and [g(x, y)]. *)
   type structure =
     point Structure.t
 
@@ -61,15 +62,20 @@ module Make (Structure : STRUCTURE) () : sig
      that is, no equality about it is known. *)
   val fresh : unit -> point
 
-  (**[construct s] returns a point whose structure is [s] or equivalent to
-     [s]. This may be a new point; this may also be a pre-existing point, if
-     a point with the desired structure already exists. The structure [s]
+  (**[construct s] returns a point [x] whose structure is [s] or equivalent
+     to [s]. In other words, it returns a point [x] such that the equation
+     [x = s] holds. This may be a new point or a pre-existing point: indeed,
+     a point with the desired structure may already exist. The structure [s]
      must be nonnull. *)
   val construct : structure -> point
 
-  val merge : point -> point -> unit
-  val stabilize : unit -> unit
+  (**[equate x y] imposes the equation [x = y]. *)
+  val equate : point -> point -> unit
 
+  (**[equiv x y] determines whether the equation [x = y] follows from the
+     equations imposed by previous calls to [construct] and [equate]. In
+     other words, it determines whether [x] and [y] are related by the least
+     congruence relation that includes these equations. *)
   val equiv : point -> point -> bool
 
 end

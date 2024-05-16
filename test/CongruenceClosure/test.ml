@@ -63,10 +63,7 @@ let () =
   declare "construct" spec R.construct C.construct;
 
   let spec = point ^> point ^> unit in
-  declare "merge" spec R.merge C.merge;
-
-  let spec = unit ^> unit in
-  declare "stabilize" spec R.stabilize C.stabilize;
+  declare "equate" spec R.equate C.equate;
 
   ()
 

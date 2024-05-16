@@ -13,8 +13,5 @@ let fresh () =
 let construct _ =
   ()
 
-let merge () () =
-  ()
-
-let stabilize () =
+let equate () () =
   ()

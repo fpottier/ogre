@@ -519,6 +519,10 @@ module Pending = struct
   let[@inline] insert (x : point) =
     U.Vector.push pending x
 
+  let[@inline] extract () : point option =
+    U.Vector.pop_opt pending
+      (* TODO LIFO ordering is definitely not great *)
+
   (**[iter_and_clear f] first applies the function [f] to every point in the
      pending set, then empties the pending set. *)
   let[@inline] iter_and_clear f =
@@ -733,7 +737,7 @@ let[@inline] check () =
 
 (* Creating a new point without structure. *)
 
-let[@inline] fresh () : point =
+let fresh () : point =
   (* Create a new point, *)
   let x = U.fresh() in
   (* with null structure, *)
@@ -857,7 +861,7 @@ let construct (s : structure) : point =
    hold at the beginning and end of [process_point]. So, we do not call
    [check()]. *)
 
-let process_point x =
+let[@inline] process_point x =
 
   if debug then parent_invariant();
   if verbose then say "Processing point %s.\n%!" (show x);
@@ -1011,7 +1015,7 @@ let process_equation (x, y) =
 
 (* This corresponds to the second inner loop in the DST paper. *)
 
-let process_equations () =
+let[@inline] process_equations () =
   if verbose then
     say "About to process %d waiting equations.\n%!" (Waiting.length());
   Waiting.iter_and_clear process_equation;
@@ -1019,11 +1023,42 @@ let process_equations () =
 
 (* -------------------------------------------------------------------------- *)
 
-(* [process_points] is the first inner loop in DST (page 4). It processes
-   every point in the pending set, thereby ensuring that the pending set is
-   empty. It inserts new equations in the waiting queue. *)
+(* If there are both waiting equations and pending points, then we want to
+   process equations first.
 
-let process_points () =
+   Processing an equation makes some points dirty (i.e., moves them to the
+   pending set). Processing a dirty point requires work, as its structure must
+   be updated. If we are able to mark a point dirty several times, without
+   processing this point in between, then we win: we save some work.
+
+   Furthermore, the more dirty points we have, the better chance we have of
+   being able to process these points in a (rough) bottom-up manner, which
+   also should save some work. *)
+
+let rec process () =
+  (* Process all equations first. *)
+  process_equations();
+  if debug then assert (Waiting.is_empty());
+  (* Test whether the pending set is nonempty. *)
+  match Pending.extract() with
+  | Some x ->
+      (* It is nonempty. Pprocess one point and continue. *)
+      process_point x;
+      process()
+  | None ->
+      (* It is empty. We are done. *)
+      if debug then assert (Waiting.is_empty());
+      if debug then assert (Pending.is_empty())
+
+(* -------------------------------------------------------------------------- *)
+
+(* [process_points()] processes every point in the pending set, thereby
+   ensuring that the pending set is empty. It inserts new equations in
+   the waiting queue. *)
+
+(* This corresponds to the first inner loop in the DST paper. *)
+
+let[@inline] process_points () =
   if verbose then
     say "About to process %d pending points.\n%!" (Pending.length());
   (* Process every point [x] in the pending set. *)
@@ -1032,32 +1067,48 @@ let process_points () =
 
 (* -------------------------------------------------------------------------- *)
 
-let stabilize () =
+(* This alternative definition of [process()] is the one of the DST paper. *)
+
+(* It corresponds to the main loop in the DST paper. *)
+
+(* It does not favor processing equations over processing points. Instead,
+   it alternates between processing equations and processing points. *)
+
+let[@inline] _alt_process () =
   if debug then assert (Pending.is_empty());
   while not (Waiting.is_empty()) do
     process_equations();
     process_points();
   done
-  (* TODO is it desirable to make [stabilize] a public function, or should
-          we auto-stabilize? e.g. [equiv] could stabilize first.
-          Would it be beneficial or anti-beneficial to stabilize before [construct]?
-          Is it a bad idea to use [construct] when some equations are pending? *)
-  (* TODO are there better strategies than "all equations first, all points
-     next, repeat"? Some work is saved if a point is renumbered several
-     times before this is propagated to its parents, or if several children
-     are renumbered before their common parent is updated. Prioritize equations
-     over points? Process pending points bottom up? Should the pending set
-     be a priority queue? *)
-
-let[@inline] merge (x : point) (y : point) =
-  Waiting.insert x y
 
 (* -------------------------------------------------------------------------- *)
 
-(* Build [check] into some of the public functions. *)
+(* The public functions. *)
 
-(* [merge] inserts an equation into the waiting queue, and [waiting] does not
-   influence [check], so there is no need to build [check] into [merge]. *)
+(* In debugging mode, calls to [check] are built into the public functions. *)
+
+(* [equate] inserts an equation into the waiting queue, and [waiting] does not
+   influence [check], so there is no need to build [check] into [equate]. *)
+
+(* A question is, when should [process()] be invoked? In other words, when do
+   we wish to ensure that we have a stable state, where the waiting queue and
+   pending set are empty? *)
+
+(* [fresh] does not require stability. *)
+
+(* [construct] does not require stability. However, if we do not have a stable
+   state, then [construct] might create a fresh point, whereas if a stable
+   state had been obtained first, then [construct] would have re-used an
+   existing point. *)
+
+(* [equate] does not require stability. On the contrary, since we wish to favor
+   processing equations over processing points, it is desirable to allow the
+   user to invoke [equate] outside of a stable state. *)
+
+(* [equiv] requires stability. *)
+
+(* At the moment, we allow [construct] outside of a stable state. Thus, we
+   invoke [process()] only at the beginning of [equiv]. *)
 
 let[@inline] fresh () =
   let x = fresh() in
@@ -1070,9 +1121,13 @@ let[@inline] construct s =
   check();
   x
 
-let[@inline] stabilize() =
-  stabilize();
-  check()
+let[@inline] equate (x : point) (y : point) =
+  Waiting.insert x y
+
+let[@inline] equiv x y =
+  process();
+  check();
+  equiv x y
 
 (* -------------------------------------------------------------------------- *)
 
