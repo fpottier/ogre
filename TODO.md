@@ -78,19 +78,17 @@
   (i.e., work is saved).
   Count the total number of equations processed, points processed, etc.
 
-* Can we process the pending points in an order that favors bottom-up
-  computation and reduces the total amount of work? (Experiment with
-  a priority queue, based on absolute indices. Benchmark.)
-  Also, benchmark `process` versus `alt_process`.
+* (Important.) Can we process the pending points in an order that favors
+  bottom-up computation and reduces the total amount of work? Experiment with
+  a priority queue, based on absolute indices. Benchmark. Also, benchmark
+  `process` versus `alt_process`.
 
-* Document how duplicate elements can appear in parent lists (only when child
-  classes are merged). Note that eliminating duplicates costs time and saves
-  time, so it is not clear whether it is worthwhile. Note that a heuristic
-  could be used (e.g., eliminate duplicates only once in a while). Benchmark.
+* (Painful.) Are we certain that it is a good idea to let the union-find
+  algorithm choose the survivor? Should we instead follow DST and decide that
+  the survivor should be the point that has more parents? Benchmark.
 
-* Decide whether parent lists should be immutable linked lists, mutable
-  vectors, immutable sets, or mutable sets. Benchmark. (This is related
-  to the previous item.)
+* (Boring.) Decide whether parent lists should be immutable linked lists or
+  mutable vectors. Benchmark.
 
 * There is no way for the user to enumerate the inhabitants of a class that
   carry some structure. In other words, there is no way of enumerating the
