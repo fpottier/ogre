@@ -38,12 +38,6 @@ let[@inline] capacity v =
 let[@inline] new_data_array capacity =
   Factory.create capacity
 
-(* [sub data ofs len] creates a new data array and copies the segment
-   described by [data], [ofs] and [len] into it. *)
-
-let[@inline] sub data ofs len =
-  A.sub data ofs len
-
 let make capacity =
   let length = 0 in
   let data = new_data_array capacity in
@@ -67,12 +61,12 @@ let copy v =
   (* The length of the original vector is the capacity of the new vector. *)
   let { length; data; _ } = v in
   let capacity = length in
-  let data = sub data 0 length in
+  let data = A.sub data 0 length in
   { length; capacity; data }
 
 let elements v =
   let { length; data; _ } = v in
-  sub data 0 length
+  A.sub data 0 length
 
 let[@inline] validate v i =
    assert (0 <= i && i < v.length)
@@ -125,7 +119,7 @@ let set_lower_capacity v new_capacity =
   assert (new_capacity < v.capacity);
   v.length <- min v.length new_capacity;
   v.capacity <- new_capacity;
-  v.data <- sub v.data 0 new_capacity
+  v.data <- A.sub v.data 0 new_capacity
 
 let set_higher_capacity v new_capacity =
   assert (new_capacity > v.capacity);
@@ -170,7 +164,7 @@ let fit_capacity v =
   let { length; capacity; data } = v in
   if length < capacity then begin
     v.capacity <- length;
-    v.data <- sub data 0 length
+    v.data <- A.sub data 0 length
   end
 
 let push v x =

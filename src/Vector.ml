@@ -30,12 +30,6 @@ let[@inline] capacity v =
 let[@inline] new_data_array capacity default =
   A.make capacity default
 
-(* [sub data ofs len] creates a new data array and copies the segment
-   described by [data], [ofs] and [len] into it. *)
-
-let[@inline] sub data ofs len =
-  A.sub data ofs len
-
 let make capacity default =
   let length = 0 in
   let data = new_data_array capacity default in
@@ -53,12 +47,12 @@ let init n default f =
 let copy v =
   (* The length of the original vector is the capacity of the new vector. *)
   let { default; length; data } = v in
-  let data = sub data 0 length in
+  let data = A.sub data 0 length in
   { default; length; data }
 
 let elements v =
   let { length; data; _ } = v in
-  sub data 0 length
+  A.sub data 0 length
 
 let[@inline] validate v i =
    assert (0 <= i && i < v.length)
@@ -109,7 +103,7 @@ let reset v =
 let set_lower_capacity v new_capacity =
   assert (new_capacity < capacity v);
   v.length <- min v.length new_capacity;
-  v.data <- sub v.data 0 new_capacity
+  v.data <- A.sub v.data 0 new_capacity
 
 let set_higher_capacity v new_capacity =
   assert (new_capacity > capacity v);
@@ -152,7 +146,7 @@ let[@inline] ensure_extra_capacity v delta =
 let fit_capacity v =
   let { length; data; _ } = v in
   if length < capacity v then
-    v.data <- sub data 0 length
+    v.data <- A.sub data 0 length
 
 let push v x =
   let { length; data; _ } = v in
