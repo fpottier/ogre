@@ -1,10 +1,10 @@
-open Bigarray
-module A = Array1
+module A = Array
 
-(* A vector is implemented using a bigarray. In terms of performance, this
-   offers two potential advantages over a normal array : 1- the content of the
-   vector is not scanned by the GC; and 2- writing the vector does not go
-   through the GC's "write barrier". *)
+module Factory =
+  ArrayFactory.Default(struct
+    type element = int
+    let default = 0
+  end)
 
 type vector = {
   (* The logical length of the vector. *)
@@ -13,7 +13,7 @@ type vector = {
      This is the same as the length of the [data] array. *)
   mutable capacity : int;
   (* The data array. *)
-  mutable data     : (int, int_elt, c_layout) A.t;
+  mutable data     : int array;
 }
 
 type element = int
@@ -29,35 +29,29 @@ let[@inline] is_empty v =
 
 let[@inline] capacity v =
   assert (v.length <= v.capacity);
-  assert (v.capacity = A.dim v.data);
+  assert (v.capacity = A.length v.data);
   v.capacity
 
 (* [new_data_array capacity] allocates a new data array
    whose capacity is [capacity].
-   The array is not initialized. *)
+   We do not assume that the array is initialized. *)
 
 let[@inline] new_data_array capacity =
-  A.create Int C_layout capacity
+  Factory.create capacity
 
 (* [blit data1 ofs1 len1 data2 ofs2] copies a segment of the array [data1],
    described by offset [ofs1] and length [len1], into a segment of the array
    [data2], described by offset [ofs2] and length [len1]. *)
 
 let[@inline] blit data1 ofs1 len1 data2 ofs2 =
-  let len2 = len1 in
-  A.blit
-    (A.sub data1 ofs1 len1)
-    (A.sub data2 ofs2 len2)
+  let len = len1 in
+  A.blit data1 ofs1 data2 ofs2 len
 
 (* [sub data ofs len] creates a new data array and copies the segment
    described by [data], [ofs] and [len] into it. *)
 
 let[@inline] sub data ofs len =
-  let new_data = new_data_array len in
-  A.blit
-    (A.sub data ofs len)
-    new_data;
-  new_data
+  A.sub data ofs len
 
 let make capacity =
   let length = 0 in
@@ -69,8 +63,13 @@ let[@inline] create () =
 
 let init n f =
   let length = n
-  and capacity = n in
-  let data = A.init Int C_layout capacity f in
+  and capacity = n
+  and data = new_data_array n in
+  (* We do not use [Array.init], because we wish to consistently use
+     the factory function [Factory.create]. *)
+  for i = 0 to n - 1 do
+    data.(i) <- f i
+  done;
   { length; capacity; data }
 
 let copy v =
@@ -82,9 +81,7 @@ let copy v =
 
 let elements v =
   let { length; data; _ } = v in
-  Array.init length (fun i -> A.get data i)
-    (* There does not seem to be a more efficient way of copying a slice of
-       a bigarray into a new ordinary array. *)
+  sub data 0 length
 
 let[@inline] validate v i =
    assert (0 <= i && i < v.length)
