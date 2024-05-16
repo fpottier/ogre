@@ -48,6 +48,8 @@ module type STRUCTURE = sig
 
 end
 
+(**[Make(Structure)()] creates a fresh instance of the congruence closure
+   algorithm. This instance has mutable internal state. *)
 module Make (Structure : STRUCTURE) () : sig
 
   (**A point can be thought of as a variable [x]. *)
