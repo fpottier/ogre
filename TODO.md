@@ -61,15 +61,27 @@
 
 ## Vectors
 
-* Define `RawVector` as a vector that does not keep track of its length
-  (or default element), so it is just an array. Use it where possible.
+* Use some form of Gabriel's trick to allocate an uninitialized, unscanned
+  array of integers. Benchmark unscanned arrays versus ordinary arrays.
 
 * Avoid code duplication between `Vector` and `IntVector`?
 
-* Benchmark big arrays versus ordinary arrays,
-  for reading and for writing.
+* Instead of requiring a `default` element, require an `array_make` function.
+  This could help address the previous point.
+
+* Remove the use of bigarrays. They are slow.
 
 ## CongruenceClosure
+
+* Implement a `diagnostics` function.
+  Count the number of occasions where a dirty point is marked dirty again
+  (i.e., work is saved).
+  Count the total number of equations processed, points processed, etc.
+
+* Can we process the pending points in an order that favors bottom-up
+  computation and reduces the total amount of work? (Experiment with
+  a priority queue, based on absolute indices. Benchmark.)
+  Also, benchmark `process` versus `alt_process`.
 
 * Document how duplicate elements can appear in parent lists (only when child
   classes are merged). Note that eliminating duplicates costs time and saves
