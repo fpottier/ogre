@@ -1,3 +1,14 @@
+(* This module implements integer vectors. *)
+
+(* It is important to let the compiler see that the type of elements of [int].
+   This allows the compiler to eliminate the write barrier (that is, a call to
+   [caml_modify]) when an array slot is written. This improves performance and
+   makes it potentially OK to use an unscanned/uninitialized array factory.
+   Thus, this code should NOT be shared with a more general [Vector] module
+   that works with an arbitrary type of elements. *)
+
+(* -------------------------------------------------------------------------- *)
+
 module A = struct
 
   include Array
@@ -5,8 +16,10 @@ module A = struct
   (* [create capacity] allocates a new data array whose capacity is
      [capacity]. We do not assume that the array is initialized. *)
 
+  (* At the moment, a safe array factory is used. *)
+
   include
-    ArrayFactory.Default(struct
+    ArrayFactory.Default (struct
       type element = int
       let default = 0
     end)
