@@ -26,7 +26,7 @@ end)
   type t = queue
 
   (** The type of elements. *)
-  type element
+  type element = E.t
 
   (**[create()] returns a fresh empty priority queue.*)
   val create : unit -> queue
