@@ -15,11 +15,30 @@ module A = struct
      consistently use the factory function [create]. *)
 
   let init n f : int array =
+    assert (0 <= n);
     let a = create n in
     for i = 0 to n - 1 do
       a.(i) <- f i
     done;
     a
+
+  (* We do not create arrays using [Array.sub], because we wish to
+     consistently use the factory function [create]. *)
+
+  let prefix a n : int array =
+    assert (0 <= n && n <= length a);
+    let dst = create n in
+    for i = 0 to n - 1 do
+      dst.(i) <- a.(i)
+    done;
+    dst
+
+  (* We do not initialize arrays using [Array.fill] or [Array.blit], because
+     applying these polymorphic functions to an uninitialized array could be
+     dangerous. (The GC's write barrier, [caml_modify], reads and examines the
+     value that is overwritten.) We perform ordinary assignments [a.(i) <- v],
+     which, at type [int], are safe: when the element type is known to be
+     [int], the OCaml compiler does not emit a call to [caml_modify]. *)
 
 end
 
@@ -69,12 +88,12 @@ let copy v =
   (* The length of the original vector is the capacity of the new vector. *)
   let { length; data; _ } = v in
   let capacity = length in
-  let data = A.sub data 0 length in
+  let data = A.prefix data length in
   { length; capacity; data }
 
 let elements v =
   let { length; data; _ } = v in
-  A.sub data 0 length
+  A.prefix data length
 
 let[@inline] validate v i =
    assert (0 <= i && i < v.length)
@@ -127,12 +146,16 @@ let set_lower_capacity v new_capacity =
   assert (new_capacity < v.capacity);
   v.length <- min v.length new_capacity;
   v.capacity <- new_capacity;
-  v.data <- A.sub v.data 0 new_capacity
+  v.data <- A.prefix v.data new_capacity
 
 let set_higher_capacity v new_capacity =
-  assert (new_capacity > v.capacity);
+  let { capacity; length; data } = v in
+  assert (new_capacity > capacity);
   let new_data = A.create new_capacity in
-  A.blit v.data 0 new_data 0 v.length;
+  (* Do not use [Array.blit]. *)
+  for i = 0 to length - 1 do
+    new_data.(i) <- data.(i)
+  done;
   v.capacity <- new_capacity;
   v.data <- new_data
 
@@ -172,7 +195,7 @@ let fit_capacity v =
   let { length; capacity; data } = v in
   if length < capacity then begin
     v.capacity <- length;
-    v.data <- A.sub data 0 length
+    v.data <- A.prefix data length
   end
 
 let push v x =
