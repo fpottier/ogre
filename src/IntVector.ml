@@ -1,10 +1,29 @@
-module A = Array
+module A = struct
 
-module Factory =
-  ArrayFactory.Default(struct
-    type element = int
-    let default = 0
-  end)
+  include Array
+
+  (* [create capacity] allocates a new data array whose capacity is
+     [capacity]. We do not assume that the array is initialized. *)
+
+  include
+    ArrayFactory.Default(struct
+      type element = int
+      let default = 0
+    end)
+
+  (* We do not create arrays using [Array.init], because we wish to
+     consistently use the factory function [create]. *)
+
+  let init n f : int array =
+    let a = create n in
+    for i = 0 to n - 1 do
+      a.(i) <- f i
+    done;
+    a
+
+end
+
+(* -------------------------------------------------------------------------- *)
 
 type vector = {
   (* The logical length of the vector. *)
@@ -32,15 +51,9 @@ let[@inline] capacity v =
   assert (v.capacity = A.length v.data);
   v.capacity
 
-(* [new_data_array capacity] allocates a new data array whose capacity
-   is [capacity]. We do not assume that the array is initialized. *)
-
-let[@inline] new_data_array capacity =
-  Factory.create capacity
-
 let make capacity =
   let length = 0 in
-  let data = new_data_array capacity in
+  let data = A.create capacity in
   { length; capacity; data }
 
 let[@inline] create () =
@@ -49,12 +62,7 @@ let[@inline] create () =
 let init n f =
   let length = n
   and capacity = n
-  and data = new_data_array n in
-  (* We do not use [Array.init], because we wish to consistently use
-     the factory function [Factory.create]. *)
-  for i = 0 to n - 1 do
-    data.(i) <- f i
-  done;
+  and data = A.init n f in
   { length; capacity; data }
 
 let copy v =
@@ -113,7 +121,7 @@ let reset v =
   v.length <- 0;
   let capacity = 0 in
   v.capacity <- capacity;
-  v.data <- new_data_array capacity
+  v.data <- A.create capacity
 
 let set_lower_capacity v new_capacity =
   assert (new_capacity < v.capacity);
@@ -123,7 +131,7 @@ let set_lower_capacity v new_capacity =
 
 let set_higher_capacity v new_capacity =
   assert (new_capacity > v.capacity);
-  let new_data = new_data_array new_capacity in
+  let new_data = A.create new_capacity in
   A.blit v.data 0 new_data 0 v.length;
   v.capacity <- new_capacity;
   v.data <- new_data
