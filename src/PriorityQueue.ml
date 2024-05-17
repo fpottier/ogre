@@ -4,7 +4,7 @@
 (* A priority queue is implemented as a "min heap" data structure, that is, as
    a binary tree, stored inside a vector. *)
 
-module Make
+module[@inline] Make
 (E: sig
   type t
   val compare: t -> t -> int
