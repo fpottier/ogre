@@ -562,54 +562,73 @@ end
 
 (* The pending set contains points (NOT equivalence classes).
 
-   No point appears twice in the pending set. *)
+   No point is ever inserted twice in the pending set. The pending set
+   itself does not detect or eliminate duplicates. *)
 
 (* The pending set is named [pending] in DST. *)
 
+(* The order in which points are extracted out of the pending set does not
+   affect the correctness of the algorithm, but can affect its performance.
+
+   If [y] is an ancestor of [x] in the graph structure, then processing [x]
+   eventually causes [y] to become dirty (that is, to be inserted into the
+   pending set). So, when both [x] and [y] are dirty, ideally [x] should be
+   processed first; otherwise, [y] would be processed twice. In summary, we
+   wish to process points in a bottom-up manner, because this can reduce the
+   total amount of work that we perform.
+
+   Of course, because the graph can be cyclic, it is not always possible to
+   work in a bottom-up manner. As a heuristic, we process older points
+   first, because they are likely to appear "lower" in the graph structure.
+   The age of a point is given by its integer index: older points have
+   smaller indices. *)
+
 module Pending = struct
 
-  (**The pending set is implemented as a vector. The order in which points
-     appear in the vector is irrelevant.*)
-  let pending : U.Vector.vector =
-    U.Vector.create()
+  (* This priority queue relies on the ordering function [U.compare],
+     which orders points based on their absolute index. Thus, older
+     points, which have a smaller index, are prioritized. *)
+  module Q =
+    PriorityQueue.Make(U)(U.Vector)
+
+  (**The pending set is implemented as a priority queue. *)
+  let pending : Q.queue =
+    Q.create()
 
   (**[insert x] inserts the point [x] into the pending set. This point must
      not already be a member of the pending set. *)
   let[@inline] insert (x : point) =
-    U.Vector.push pending x
+    Q.add pending x
 
-  let[@inline] extract () : point option =
-    U.Vector.pop_opt pending
-      (* TODO LIFO ordering is definitely not great *)
+  exception Empty = Q.Empty
+
+  let[@inline] extract () : point =
+    Q.extract pending
 
   (**[iter_and_clear f] first applies the function [f] to every point in the
      pending set, then empties the pending set. *)
   let[@inline] iter_and_clear f =
-    U.Vector.iter f pending;
-    U.Vector.clear pending
+    Q.iter f pending;
+    Q.clear pending
 
   let show () =
-    U.Vector.show U.show pending
+    Q.show U.show pending
 
   let length () =
     debug_only();
-    U.Vector.length pending
+    Q.length pending
 
   let is_empty () =
     debug_only();
-    U.Vector.is_empty pending
+    Q.is_empty pending
 
   let mem (x : point) : bool =
     debug_only();
-    try
-      let (_ : int) = U.Vector.find (equal x) pending in
-      true
-    with Not_found ->
-      false
+    Q.exists (equal x) pending
 
   let iter f =
     debug_only();
-    U.Vector.iter f pending
+    Q.iter f pending
 
 end
 
@@ -1105,11 +1124,11 @@ let rec process () =
   if debug then assert (Waiting.is_empty());
   (* Test whether the pending set is nonempty. *)
   match Pending.extract() with
-  | Some x ->
-      (* It is nonempty. Pprocess one point and continue. *)
+  | x ->
+      (* It is nonempty. Process one point and continue. *)
       process_point x;
       process()
-  | None ->
+  | exception Pending.Empty ->
       (* It is empty. We are done. *)
       if debug then assert (Waiting.is_empty());
       if debug then assert (Pending.is_empty())
