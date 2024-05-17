@@ -16,6 +16,7 @@ module Make () : sig
      index lies in the semi-open interval from 0 to [population()]. The
      conversion in the reverse direction is not permitted. *)
   type point = private int
+  type t = point
 
   type population = int
 

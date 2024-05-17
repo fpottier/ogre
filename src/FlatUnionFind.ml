@@ -47,6 +47,7 @@ let uf =
 
 (* A point is a valid index into the vector [uf]. *)
 type point = int
+type t = point
 
 (* [dummy] is not a valid index, so, technically, not a point. *)
 let dummy : point = -1
