@@ -4,8 +4,11 @@
    This allows the compiler to eliminate the write barrier (that is, a call to
    [caml_modify]) when an array slot is written. This improves performance and
    makes it potentially OK to use an unscanned/uninitialized array factory.
+
    Thus, this code should NOT be shared with a more general [Vector] module
-   that works with an arbitrary type of elements. *)
+   that works with an arbitrary type of elements. It could be made a functor
+   that expects an arbitrary type of elements, provided this type is marked
+   [@@immediate]. *)
 
 (* -------------------------------------------------------------------------- *)
 
