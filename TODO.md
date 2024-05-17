@@ -79,10 +79,9 @@
   (i.e., work is saved).
   Count the total number of equations processed, points processed, etc.
 
-* (Important.) Can we process the pending points in an order that favors
-  bottom-up computation and reduces the total amount of work? Experiment with
-  a priority queue, based on absolute indices. Benchmark. Also, benchmark
-  `process` versus `alt_process`.
+* (Important.) Benchmark the priority queue, compared to other strategies
+  (priority queue with reverse ordering; FIFO ordering; LIFO ordering).
+  Also, benchmark `process` versus `alt_process`.
 
 * (Painful.) Are we certain that it is a good idea to let the union-find
   algorithm choose the survivor? Should we instead follow DST and decide that
