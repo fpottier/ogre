@@ -58,4 +58,13 @@ end)
      of the queue [q], in an unspecified order. *)
   val iter : (element -> unit) -> queue -> unit
 
+  (**[exists p q] returns [true] if and only if the queue [q] contains
+     an element [x] such that [p x] is [true]. *)
+  val exists : (element -> bool) -> queue -> bool
+
+  (**[show f q] returns a textual representation of the contents of the queue
+     [q]. The user-supplied function [f] is used to obtain a textual
+     representation of each element. *)
+  val show : (element -> string) -> queue -> string
+
 end

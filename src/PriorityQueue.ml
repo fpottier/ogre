@@ -113,4 +113,18 @@ let extract h =
 let iter =
   V.iter
 
+exception Exists
+
+let exists p q =
+  try
+    iter (fun x -> if p x then raise Exists) q;
+    false
+  with Exists ->
+    true
+
+let show show q =
+  "{" ^
+  Show.separated iter show "; " q ^
+  "}"
+
 end
