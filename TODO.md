@@ -50,6 +50,8 @@
   so as to detect incorrect uses of `debug_only()`.
 
 * Should we compile with `-unsafe` in release mode?
+    (If so, check that all array accesses are indeed simplified,
+     even when they take the form `A.set a i v`.)
   Or use `unsafe_{get,set}` in selected places?
 
 * Toplevel: register printers of type `Format.formatter -> t -> unit`.
@@ -61,15 +63,14 @@
 
 ## Vectors
 
-* Use some form of Gabriel's trick to allocate an uninitialized, unscanned
-  array of integers. Benchmark unscanned arrays versus ordinary arrays.
-
 * Avoid code duplication between `Vector` and `IntVector`?
 
 * Instead of requiring a `default` element, require an `array_make` function.
   This could help address the previous point.
 
-* Remove the use of bigarrays. They are slow.
+* Decide whether it is safe to use uninitialized, unscanned arrays of
+  integers; or just unscanned arrays of integers.
+  Benchmark.
 
 ## CongruenceClosure
 
