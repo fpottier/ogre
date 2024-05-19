@@ -38,3 +38,15 @@ module UnscannedInt (D : DEFAULT with type element = int) = struct
     done;
     a
 end
+
+(* An alternative way of initializing the array:
+
+external unsafe_fill_bytes : Bytes.t -> offset:int -> len:int -> char -> unit = "caml_fill_bytes"
+
+    (* Fill the array with odd bytes, which are valid integers. *)
+    unsafe_fill_bytes (Obj.magic a : Bytes.t)
+      ~offset:0
+      ~len:(n * (Sys.word_size / 8))
+      '\001';
+
+ *)
