@@ -90,9 +90,15 @@
 * (Boring.) Decide whether parent lists should be immutable linked lists or
   mutable vectors. Benchmark.
 
-* There is no way for the user to enumerate the inhabitants of a class that
-  carry some structure. In other words, there is no way of enumerating the
-  children of a class. Do we need this ability?
+* We may need the ability to:
+  + enumerate all classes;
+  + enumerate the inhabitants of a class that have nonnull structure;
+  + enumerate the inhabitants of a class that have head symbol `f`;
+  + enumerate all classes where at least one inhabitant has head symbol `f`;
+  + enumerate the parents of a class along `f/i`.
+  We can use Bloom filters to over-approximate:
+  + the set of function symbols for which class `x` is a parent;
+  + the set of function symbols for which class `x` is a child.
 
 * Think about extensions of congruence closure:
   + support for injective functions? `f(x) = f(y) → x = y`
