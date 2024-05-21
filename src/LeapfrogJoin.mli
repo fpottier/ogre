@@ -49,6 +49,19 @@ end)
      sole element is [x]. *)
   val singleton : key -> key iterator
 
+  (**[init n f] returns a fresh iterator over an increasing sequence of length
+     [n] whose elements are [f 0], [f 1], ..., [f (n-1)]. The length [n] must
+     be nonnegative. The sequence [f 0], [f 1], ..., [f (n-1)] must be sorted
+     in increasing order. The function [f] can be called several times at each
+     index [i] during the iterator's life time; it should be cheap. *)
+  val init : int -> (int -> key) -> key iterator
+
+  (**[of_sorted_array a] returns a fresh iterator over the sequence of the
+     elements of the array [a]. The array [a] must be sorted. The array can be
+     accessed (for reading) by the iterator during the iterator's life time;
+     while the iterator is active, the array [a] must not be modified. *)
+  val of_sorted_array : key array -> key iterator
+
   (**[intersect its] returns a fresh iterator for the intersection of the
      sequences described by the iterators in the array [its]. The length of the
      array [its] must be nonzero. The ownership of the iterators in the array

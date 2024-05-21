@@ -78,6 +78,116 @@ let singleton (x : 'key) : 'key iterator =
   and finished () = !shot in
   { get; move; seek; finished }
 
+(* -------------------------------------------------------------------------- *)
+
+(* An efficient iterator can be easily constructed out of an increasing
+   sequence that is explicitly given (either as a sorted array, or as a
+   pair of a length [n] and an accessor function [xs]). *)
+
+(* [seek] runs in time O(log n). As suggested by Gerth Stølting Brodal in
+   "Finger Search Trees", it uses an exponential search, followed with a binary
+   search. The binary search alone is enough to ensure that the worst-case
+   complexity of one [seek] is O(log n). The exponential search improves this
+   worst-case complexity as follows: if the desired key lies at distance [d]
+   from the current position then [seek] runs in time O(log d). *)
+
+let init (n : int) (xs : int -> key) : key iterator =
+  let open struct
+
+    (* A mutable integer field stores the iterator's current index. *)
+    let i = ref 0
+
+    let finished () =
+      !i = n
+
+    let get () =
+      assert (!i < n);
+      xs !i
+
+    let move () =
+      assert (!i < n);
+      incr i
+
+    (* [exceed key j step] returns an index [j'] such that [j <= j'] holds and
+       - either [j' < n] and the key inequality [key <= xs j'] holds, or
+       - [j' = n] and [xs (n - 1) < key].
+       This is the exponential search. *)
+
+    let rec exceed key j step =
+      if debug then assert (0 < n);
+      if n <= j then
+        (* The end of the array has been reached. *)
+        if E.(xs (n - 1) < key) then
+          (* The desired key could not be reached. The iterator must now
+             become finished. *)
+          n
+        else
+          (* The desired was reached or exceeded. A binary search is now
+             required. *)
+          n - 1
+      else if E.(key <= xs j) then
+        (* The desired key was exceeded. *)
+        j
+      else
+        (* Look further. *)
+        exceed key (j + step) (2 * step)
+
+    (* [search key i j] searches for the key [key] within the nonempty
+       interval of [i] to [j], both included. It returns the first index
+       within this interval where [key] is reached or exceeded. The
+       precondition [xs i <= key <= xs j] guarantees that this index exists.
+       This is the binary search. *)
+
+    let rec search key i j =
+      if debug then assert (i <= j);
+      if debug then assert E.(xs i <= key);
+      if debug then assert E.(key <= xs j);
+      if i = j then
+        (* If the range has length 1, then we are done. *)
+        i
+      else
+        (* Otherwise, split the range of [i] to [j] into two disjoint and
+           nonempty ranges, from [i] to [m] and from [m + 1] to [j]. *)
+        let m = (i + j) / 2 in
+        if debug then assert (i <= m);
+        if debug then assert (m + 1 <= j);
+        if E.(key <= xs m) then
+          search key i m
+        else if E.(xs (m + 1) <= key) then
+          search key (m + 1) j
+        else
+          (* [key] lies between the keys [xs m] and [xs (m + 1)]. This implies
+             that [key] does not appear in the sequence. Therefore, the correct
+             result is [m + 1]. *)
+          m + 1
+
+    let seek key =
+      assert (!i < n);
+      assert E.(get() <= key);
+      (* Perform an exponential search, starting from [!i]. *)
+      let step = 1 in
+      let j = exceed key !i step in
+      if debug then assert (!i <= j && j <= n);
+      if j = n then begin
+        (* If this search returns [n] then the iterator is finished. *)
+        if debug then assert E.(xs (n - 1) < key);
+        i := n
+      end
+      else begin
+        (* Otherwise, perform a binary search between [!i] and [j]. *)
+        if debug then assert E.(key <= xs j);
+        i := search key !i j
+      end
+
+  end in
+  { get; move; seek; finished }
+
+let of_sorted_array (a : key array) : key iterator =
+  let n = Array.length a in
+  init n (fun i -> Array.get a i)
+
+(* -------------------------------------------------------------------------- *)
+
 (* Veldhuizen's leapfrog join algorithm is used to compute a k-ary join,
    that is, the intersection of [k] iterators. *)
 
