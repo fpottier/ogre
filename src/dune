@@ -6,8 +6,8 @@
 
 ;; Warnings are enabled in development builds and disabled in release builds.
 (env
-  (dev     (flags :standard -w @A-4) (ocamlopt_flags :standard -S))
-  (release (flags :standard        ) (ocamlopt_flags :standard -S))
+  (dev     (flags :standard -w @A-4-44) (ocamlopt_flags :standard -S))
+  (release (flags :standard           ) (ocamlopt_flags :standard -S))
 )
 
 ;; This rule allows distinguishing development builds and release builds.

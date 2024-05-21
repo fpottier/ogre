@@ -1,3 +1,7 @@
+let debug = true (* TODO *)
+
+(* -------------------------------------------------------------------------- *)
+
 (* A record type for iterators. *)
 
 type 'key iterator = {
@@ -38,11 +42,18 @@ end)
 type key =
   E.t
 
-let compare =
-  E.compare
+module E = struct
 
-let[@inline] equal key1 key2 =
-  compare key1 key2 = 0
+  let[@inline] (=) key1 key2 =
+    E.compare key1 key2 = 0
+
+  let[@inline] (<) key1 key2 =
+    E.compare key1 key2 < 0
+
+  let[@inline] (<=) key1 key2 =
+    E.compare key1 key2 <= 0
+
+end
 
 (* -------------------------------------------------------------------------- *)
 
@@ -63,7 +74,7 @@ let singleton (x : 'key) : 'key iterator =
   let shot = ref false in
   let  get () = assert (not !shot); x
   and move () = assert (not !shot); shot := true
-  and seek y  = assert (not !shot); if compare x y < 0 then shot := true
+  and seek y  = assert (not !shot); if E.(x < y) then shot := true
   and finished () = !shot in
   { get; move; seek; finished }
 
@@ -74,8 +85,6 @@ let singleton (x : 'key) : 'key iterator =
    element of the join is computed one step ahead of time, before it is
    demanded by the client. If this is a problem, then an explicit [delay]
    combinator can be used. *)
-
-let debug = true (* TODO *)
 
 module LeapfrogJoin (X : sig
   val its : key iterator array
@@ -140,10 +149,10 @@ end) = struct
     (* Read the maximum key [max]. *)
     let max = maximum() in
     (* Test whether the keys [min] and [max] coincide. *)
-    if equal min max then begin
+    if E.(min = max) then begin
       (* If they coincide, then all iterators in the array [its] are currently
          at this key. Thus, the join iterator is stable. Stop. *)
-      let aligned it = equal (_get it) min in
+      let aligned it = E.(_get it = min) in
       if debug then assert (Array.for_all aligned its)
     end
     else begin
@@ -176,27 +185,27 @@ end) = struct
 
   let[@inline] unfinished_and_stable () =
     assert (not !finished);
-    if debug then assert (minimum() = maximum())
+    if debug then assert E.(minimum() = maximum())
 
   (* Public functions. *)
 
   let finished () : bool =
     !finished
 
-  and get () : key =
+  let get () : key =
     unfinished_and_stable();
     minimum()
 
-  and move () : unit =
+  let move () : unit =
     unfinished_and_stable();
     (* Ask the current minimal iterator to move, then repair.  *)
     let it = its.(!p) in
     _move it;
     repair it
 
-  and seek key : unit =
+  let seek key : unit =
     unfinished_and_stable();
-    assert (compare (minimum()) key <= 0);
+    assert E.(minimum() <= key);
     (* Ask the current minimal iterator to seek [key], then repair.  *)
     let it = its.(!p) in
     _seek it key;
@@ -204,7 +213,7 @@ end) = struct
 
   (* Group the public functions to form an iterator. *)
 
-  let join : key iterator =
+  let iterator : key iterator =
     { finished; get; move; seek }
 
 end
@@ -219,6 +228,8 @@ let intersect (its : key iterator array) : key iterator =
     its.(0)
   else
     let module J = LeapfrogJoin (struct let its = its end) in
-    J.join
+    J.iterator
 
-end
+(* -------------------------------------------------------------------------- *)
+
+end (* Make *)
