@@ -149,14 +149,14 @@ let init (n : int) (xs : int -> key) : key iterator =
         if E.(xs (n - 1) < key) then
           (* The desired key could not be reached. The iterator must now
              become finished. *)
-          n
+          i := n
         else
           (* The desired was reached or exceeded. A binary search is now
              required. *)
-          n - 1
+          i := search key !i (n - 1)
       else if E.(key <= xs j) then
-        (* The desired key was exceeded. *)
-        j
+        (* The desired key was reached or exceeded. *)
+        i := search key !i j
       else
         (* Look further. *)
         exceed key (j + step) (2 * step)
@@ -166,18 +166,7 @@ let init (n : int) (xs : int -> key) : key iterator =
         assert E.(get() <= key);
         (* Perform an exponential search, starting from [!i]. *)
         let step = 1 in
-        let j = exceed key !i step in
-        if debug then assert (!i <= j && j <= n);
-        if j = n then begin
-          (* If this search returns [n] then the iterator is finished. *)
-          if debug then assert E.(xs (n - 1) < key);
-          i := n
-        end
-        else begin
-          (* Otherwise, perform a binary search between [!i] and [j]. *)
-          if debug then assert E.(key <= xs j);
-          i := search key !i j
-        end
+        exceed key !i step
       end
 
   end in
