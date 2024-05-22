@@ -3,10 +3,11 @@
    Optimal Join Algorithm". *)
 
 (**An iterator produces a sequence of elements (or keys) in increasing order.
-   An iterator either points to a certain element of the sequence (then, we
-   call this element the current key) or points past the last element of the
-   sequence (then, we say that the iterator is finished). An iterator has
-   mutable internal state: [move] and [seek] update its internal state. *)
+   (No element can be repeated.) An iterator either points to a certain
+   element of the sequence (then, we call this element the current key) or
+   points past the last element of the sequence (then, we say that the
+   iterator is finished). An iterator has mutable internal state: [move] and
+   [seek] update its internal state. *)
 type 'key iterator = {
 
   get      : unit -> 'key;
@@ -58,22 +59,26 @@ end)
 
   (**[init n f] returns a fresh iterator over an increasing sequence of length
      [n] whose elements are [f 0], [f 1], ..., [f (n-1)]. The length [n] must
-     be nonnegative. The sequence [f 0], [f 1], ..., [f (n-1)] must be sorted
-     in increasing order. The function [f] can be called several times at each
-     index [i] during the iterator's life time; it should be cheap. *)
+     be nonnegative. The sequence [f 0], [f 1], ..., [f (n-1)] must be
+     increasing. (In particular, no element must be repeated.) The function
+     [f] can be called several times at each index [i] during the iterator's
+     life time; it should be cheap. *)
   val init : int -> (int -> key) -> key iterator
 
   (**[of_sorted_array a] returns a fresh iterator over the sequence of the
-     elements of the array [a]. The array [a] must be sorted. The array can be
+     elements of the array [a]. The array [a] must be sorted in increasing
+     order. (In particular, no element must be repeated.) The array can be
      accessed (for reading) by the iterator during the iterator's life time;
      while the iterator is active, the array [a] must not be modified. *)
   val of_sorted_array : key array -> key iterator
 
   (**[intersect its] returns a fresh iterator for the intersection of the
-     sequences described by the iterators in the array [its]. The length of the
-     array [its] must be nonzero. The ownership of the iterators in the array
-     [its] is consumed, so these iterators must no longer be directly queried;
-     instead, the iterator returned by [intersect] must be queried. *)
+     sequences described by the iterators in the array [its]. The length of
+     the array [its] must be nonzero. The iterators in the array [its] must be
+     separate (i.e., acting on one of them does not affect the others). The
+     ownership of the iterators in the array [its] is consumed, so these
+     iterators must no longer be directly queried; instead, the iterator
+     returned by [intersect] must be queried. *)
   val intersect : key iterator array -> key iterator
 
 end
