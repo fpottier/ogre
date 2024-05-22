@@ -176,7 +176,7 @@ let init (n : int) (xs : int -> key) : key iterator =
     let seek key =
       if unfinished() then begin
         assert E.(get() <= key);
-        (* Perform an exponential search, starting from [!current]. *)
+        (* Begin scanning at [!current] with a window of width 1. *)
         let i = !current in
         let j = i
         and step = 1 in
