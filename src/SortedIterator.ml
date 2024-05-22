@@ -108,30 +108,6 @@ let init (n : int) (xs : int -> key) : key iterator =
       assert (!i < n);
       incr i
 
-    (* [exceed key j step] returns an index [j'] such that [j <= j'] holds and
-       - either [j' < n] and the key inequality [key <= xs j'] holds, or
-       - [j' = n] and [xs (n - 1) < key].
-       This is the exponential search. *)
-
-    let rec exceed key j step =
-      if debug then assert (0 < n);
-      if n <= j then
-        (* The end of the array has been reached. *)
-        if E.(xs (n - 1) < key) then
-          (* The desired key could not be reached. The iterator must now
-             become finished. *)
-          n
-        else
-          (* The desired was reached or exceeded. A binary search is now
-             required. *)
-          n - 1
-      else if E.(key <= xs j) then
-        (* The desired key was exceeded. *)
-        j
-      else
-        (* Look further. *)
-        exceed key (j + step) (2 * step)
-
     (* [search key i j] searches for the key [key] within the nonempty
        interval of [i] to [j], both included. It returns the first index
        within this interval where [key] is reached or exceeded. The
@@ -160,6 +136,30 @@ let init (n : int) (xs : int -> key) : key iterator =
              that [key] does not appear in the sequence. Therefore, the correct
              result is [m + 1]. *)
           m + 1
+
+    (* [exceed key j step] returns an index [j'] such that [j <= j'] holds and
+       - either [j' < n] and the key inequality [key <= xs j'] holds, or
+       - [j' = n] and [xs (n - 1) < key].
+       This is the exponential search. *)
+
+    let rec exceed key j step =
+      if debug then assert (0 < n);
+      if n <= j then
+        (* The end of the array has been reached. *)
+        if E.(xs (n - 1) < key) then
+          (* The desired key could not be reached. The iterator must now
+             become finished. *)
+          n
+        else
+          (* The desired was reached or exceeded. A binary search is now
+             required. *)
+          n - 1
+      else if E.(key <= xs j) then
+        (* The desired key was exceeded. *)
+        j
+      else
+        (* Look further. *)
+        exceed key (j + step) (2 * step)
 
     let seek key =
       if !i < n then begin
