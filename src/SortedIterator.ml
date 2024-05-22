@@ -95,18 +95,21 @@ let init (n : int) (xs : int -> key) : key iterator =
   let open struct
 
     (* A mutable integer field stores the iterator's current index. *)
-    let i = ref 0
+    let current = ref 0
 
-    let finished () =
-      !i = n
+    let[@inline] finished () =
+      !current = n
+
+    let[@inline] unfinished () =
+      !current < n
 
     let get () =
-      assert (!i < n);
-      xs !i
+      assert (unfinished());
+      xs !current
 
     let move () =
-      assert (!i < n);
-      incr i
+      assert (unfinished());
+      incr current
 
     (* [search key i j] searches for the key [key] within the nonempty
        interval of [i] to [j], both included. It returns the first index
@@ -137,40 +140,47 @@ let init (n : int) (xs : int -> key) : key iterator =
              result is [m + 1]. *)
           m + 1
 
-    (* [scan key j step] finds an index [j'] such that [j <= j'] holds and
+    (* [scan key i j step] requires [xs i <= key]. It finds an index [j'] such
+       that [j <= j'] holds and
        - either [j' < n] and the inequality [key <= xs j'] holds, or
        - [j' = n] and the strict inequality [xs (n - 1) < key] holds.
        This is the exponential search.
-       Once this index is found,
-       - if [j' < n] holds then [search] is used to search for the index
-         where [key] is first reached or exceeded;
-       - otherwise the iterator becomes finished. *)
+       Once [j'] has been determined,
+       - if [j' < n] holds then [search] is used to search (within a suitable
+         range) for the index where [key] is first reached or exceeded, and
+         the iterator is advanced to this index;
+       - otherwise, the iterator becomes finished. *)
 
-    let rec scan key j step =
+    let rec scan key i j step =
       if debug then assert (0 < n);
+      if debug then assert (i <= j);
+      if debug then assert E.(xs i <= key);
       if n <= j then
         (* The end of the array has been reached. *)
         if E.(xs (n - 1) < key) then
           (* The desired key could not be reached. The iterator must now
              become finished. *)
-          i := n
+          current := n
         else
-          (* The desired was reached or exceeded. A binary search is now
+          (* The desired key was reached or exceeded. A binary search is now
              required. *)
-          i := search key !i (n - 1)
+          current := search key i (n - 1)
       else if E.(key <= xs j) then
         (* The desired key was reached or exceeded. *)
-        i := search key !i j
+        current := search key i j
       else
-        (* Look further. *)
-        scan key (j + step) (2 * step)
+        (* We have [xs j < key]. Look further. The search window moves
+           towards the right and doubles in width. *)
+        scan key j (j + step) (2 * step)
 
     let seek key =
-      if !i < n then begin
+      if unfinished() then begin
         assert E.(get() <= key);
-        (* Perform an exponential search, starting from [!i]. *)
-        let step = 1 in
-        scan key !i step
+        (* Perform an exponential search, starting from [!current]. *)
+        let i = !current in
+        let j = i
+        and step = 1 in
+        scan key i j step
       end
 
   end in
