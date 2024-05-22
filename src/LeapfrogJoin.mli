@@ -19,11 +19,11 @@ type 'key iterator = {
      iterator becomes finished. *)
 
   seek     : 'key -> unit;
-  (**[seek key] assumes that the iterator is not finished, and assumes that
-     [get() <= key] holds. It moves the iterator forward by skipping all keys
-     that are strictly less than [key]. In other words, it moves the iterator
-     forward until either the iterator is finished or [key <= get()] holds.
-     (We write [<=] to denote the order that this iterator obeys.) *)
+  (**[seek key] assumes that the iterator is finished or that [get() <= key]
+     holds. It moves the iterator forward by skipping all keys that are
+     strictly less than [key]. In other words, it moves the iterator forward
+     until either the iterator is finished or [key <= get()] holds. (We write
+     [<=] to denote the order that this iterator obeys.) *)
 
   finished : unit -> bool;
   (**[finished()] indicates whether the iterator is finished. *)
@@ -41,8 +41,9 @@ end)
   type key = E.t
 
   (**[empty] is an iterator on the empty sequence. This iterator is immutable.
-     It is finished, so its [finished] method always returns [true]; calling
-     its [get], [move], or [seek] methods is not permitted. *)
+     It is finished, so its [finished] method always returns [true] and its
+     [seek] method has no effect. Calling its [get] or [move] methods is not
+     permitted. *)
   val empty : 'key iterator
 
   (**[singleton x] returns a fresh iterator for the singleton sequence whose

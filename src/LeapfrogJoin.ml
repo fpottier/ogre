@@ -63,7 +63,7 @@ end
 let empty : 'key iterator =
   let  get () = assert false
   and move () = assert false
-  and seek _  = assert false
+  and seek _  = ()
   and finished () = true in
   { get; move; seek; finished }
 
@@ -74,7 +74,7 @@ let singleton (x : 'key) : 'key iterator =
   let shot = ref false in
   let  get () = assert (not !shot); x
   and move () = assert (not !shot); shot := true
-  and seek y  = assert (not !shot); if E.(x < y) then shot := true
+  and seek y  = if (not !shot) && E.(x < y) then shot := true
   and finished () = !shot in
   { get; move; seek; finished }
 
@@ -162,21 +162,22 @@ let init (n : int) (xs : int -> key) : key iterator =
           m + 1
 
     let seek key =
-      assert (!i < n);
-      assert E.(get() <= key);
-      (* Perform an exponential search, starting from [!i]. *)
-      let step = 1 in
-      let j = exceed key !i step in
-      if debug then assert (!i <= j && j <= n);
-      if j = n then begin
-        (* If this search returns [n] then the iterator is finished. *)
-        if debug then assert E.(xs (n - 1) < key);
-        i := n
-      end
-      else begin
-        (* Otherwise, perform a binary search between [!i] and [j]. *)
-        if debug then assert E.(key <= xs j);
-        i := search key !i j
+      if !i < n then begin
+        assert E.(get() <= key);
+        (* Perform an exponential search, starting from [!i]. *)
+        let step = 1 in
+        let j = exceed key !i step in
+        if debug then assert (!i <= j && j <= n);
+        if j = n then begin
+          (* If this search returns [n] then the iterator is finished. *)
+          if debug then assert E.(xs (n - 1) < key);
+          i := n
+        end
+        else begin
+          (* Otherwise, perform a binary search between [!i] and [j]. *)
+          if debug then assert E.(key <= xs j);
+          i := search key !i j
+        end
       end
 
   end in
@@ -293,9 +294,11 @@ end) = struct
 
   (* The public functions maintain the invariant that the join is stable. *)
 
-  let[@inline] unfinished_and_stable () =
-    assert (not !finished);
-    if debug then assert E.(minimum() = maximum())
+  let[@inline] stable () =
+    !finished || E.(minimum() = maximum())
+
+  let[@inline] unfinished () =
+    not !finished
 
   (* Public functions. *)
 
@@ -303,23 +306,27 @@ end) = struct
     !finished
 
   let get () : key =
-    unfinished_and_stable();
+    assert (unfinished());
+    if debug then assert (stable());
     minimum()
 
   let move () : unit =
-    unfinished_and_stable();
+    assert (unfinished());
+    if debug then assert (stable());
     (* Ask the current minimal iterator to move, then repair.  *)
     let it = its.(!p) in
     _move it;
     repair it
 
   let seek key : unit =
-    unfinished_and_stable();
-    assert E.(minimum() <= key);
-    (* Ask the current minimal iterator to seek [key], then repair.  *)
-    let it = its.(!p) in
-    _seek it key;
-    repair it
+    if unfinished() then begin
+      if debug then assert (stable());
+      assert E.(minimum() <= key);
+      (* Ask the current minimal iterator to seek [key], then repair.  *)
+      let it = its.(!p) in
+      _seek it key;
+      repair it
+    end
 
   (* Group the public functions to form an iterator. *)
 
