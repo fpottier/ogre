@@ -140,38 +140,38 @@ let init (n : int) (xs : int -> key) : key iterator =
              result is [m + 1]. *)
           m + 1
 
-    (* [scan key i j step] requires [xs i <= key]. It finds an index [j'] such
-       that [j <= j'] holds and
-       - either [j' < n] and the inequality [key <= xs j'] holds, or
-       - [j' = n] and the strict inequality [xs (n - 1) < key] holds.
-       This is the exponential search.
-       Once [j'] has been determined,
-       - if [j' < n] holds then [search] is used to search (within a suitable
-         range) for the index where [key] is first reached or exceeded, and
-         the iterator is advanced to this index;
-       - otherwise, the iterator becomes finished. *)
+    (* [scan key i j step] requires [i <= j < n] and [xs i <= key].
+
+       [scan] performs an exponential search towards the right.
+
+       If it can find an index [j'] such that [j <= j' < n] and [key <= xs j'],
+       then [search] is used to search (within a suitable range) for the index
+       where [key] is first reached or exceeded, and the iterator is advanced
+       to this index.
+
+       Otherwise, the iterator becomes finished. *)
 
     let rec scan key i j step =
-      if debug then assert (0 < n);
       if debug then assert (i <= j);
+      if debug then assert (j < n);
       if debug then assert E.(xs i <= key);
-      if n <= j then
-        (* The end of the array has been reached. *)
-        if E.(xs (n - 1) < key) then
-          (* The desired key could not be reached. The iterator must now
-             become finished. *)
-          current := n
-        else
-          (* The desired key was reached or exceeded. A binary search is now
-             required. *)
-          current := search key i (n - 1)
-      else if E.(key <= xs j) then
-        (* The desired key was reached or exceeded. *)
+      if E.(key <= xs j) then
+        (* The desired key has been reached or exceeded. A binary search is
+           now required in the range of [i] to [j], included. *)
         current := search key i j
-      else
-        (* We have [xs j < key]. Look further. The search window moves
-           towards the right and doubles in width. *)
-        scan key j (j + step) (2 * step)
+      else begin
+        (* We have [xs j < key]. The desired key has not been reached yet. *)
+        if j < n - 1 then
+          (* Look further. The search window moves towards the right and doubles
+             in width, subject to the constraint that the new value of [j] must
+             still satisfy [j < n]. *)
+          scan key j (min (j + step) (n - 1)) (2 * step)
+        else
+          (* It is impossible to look further. The desired key cannot be
+             reached. The iterator now becomes finished. No binary search
+             is necessary. *)
+          current := n
+      end
 
     let seek key =
       if unfinished() then begin
