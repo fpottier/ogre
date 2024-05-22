@@ -30,6 +30,12 @@ type 'key iterator = {
 
 }
 
+(* TODO *)
+val  _get : 'key iterator -> 'key
+val _move : 'key iterator -> unit
+val _seek : 'key iterator -> 'key -> unit
+val _finished : 'key iterator -> bool
+
 (**The functor [Make] expects an ordered type of keys. *)
 module Make (E : sig
   type t
