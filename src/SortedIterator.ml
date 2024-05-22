@@ -137,12 +137,16 @@ let init (n : int) (xs : int -> key) : key iterator =
              result is [m + 1]. *)
           m + 1
 
-    (* [exceed key j step] returns an index [j'] such that [j <= j'] holds and
-       - either [j' < n] and the key inequality [key <= xs j'] holds, or
-       - [j' = n] and [xs (n - 1) < key].
-       This is the exponential search. *)
+    (* [scan key j step] finds an index [j'] such that [j <= j'] holds and
+       - either [j' < n] and the inequality [key <= xs j'] holds, or
+       - [j' = n] and the strict inequality [xs (n - 1) < key] holds.
+       This is the exponential search.
+       Once this index is found,
+       - if [j' < n] holds then [search] is used to search for the index
+         where [key] is first reached or exceeded;
+       - otherwise the iterator becomes finished. *)
 
-    let rec exceed key j step =
+    let rec scan key j step =
       if debug then assert (0 < n);
       if n <= j then
         (* The end of the array has been reached. *)
@@ -159,14 +163,14 @@ let init (n : int) (xs : int -> key) : key iterator =
         i := search key !i j
       else
         (* Look further. *)
-        exceed key (j + step) (2 * step)
+        scan key (j + step) (2 * step)
 
     let seek key =
       if !i < n then begin
         assert E.(get() <= key);
         (* Perform an exponential search, starting from [!i]. *)
         let step = 1 in
-        exceed key !i step
+        scan key !i step
       end
 
   end in
