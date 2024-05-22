@@ -3,7 +3,7 @@ open Monolith
 (* We use integer values. *)
 
 module R = Reference.Make(Int)
-module C = Ogre.LeapfrogJoin
+module C = Ogre.SortedIterator
 module CI = C.Make(Int)
 
 (* -------------------------------------------------------------------------- *)
@@ -121,7 +121,7 @@ let () =
     line "let cons x xs =";
     line "  Array.init (1 + Array.length xs) @@ fun i ->";
     line "  if i = 0 then x else xs.(i-1);;";
-    line "open Ogre.LeapfrogJoin;;";
+    line "open Ogre.SortedIterator;;";
     line "open Make(Int);;";
   in
   main ~prologue fuel
