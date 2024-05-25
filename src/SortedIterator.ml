@@ -30,6 +30,23 @@ let[@inline] unfinished it =
 
 (* -------------------------------------------------------------------------- *)
 
+(* A type for [iter] functions. *)
+
+type 'key iter =
+  ('key -> unit) -> unit
+
+(* -------------------------------------------------------------------------- *)
+
+(* This converts an iterator to an [iter] function. *)
+
+let foreach (it : 'key iterator) (yield : 'key -> unit) : unit =
+  while unfinished it do
+    yield (_get it);
+    _move it
+  done
+
+(* -------------------------------------------------------------------------- *)
+
 (* The combinators that construct iterators are grouped inside a functor,
    which is parameterized over a total order on keys. *)
 
@@ -349,6 +366,47 @@ let intersect (its : key iterator array) : key iterator =
   else
     let module J = LeapfrogJoin (struct let its = its end) in
     J.iterator
+
+(* -------------------------------------------------------------------------- *)
+
+(* Veldhuizen's leapfrog join algorithm can also be expressed directly in a
+   form where the producer (the join algorithm itself) is in control; that is,
+   as an [iter] function, as opposed to an iterator. *)
+
+let foreach_intersect (its : key iterator array) (yield : key -> unit) =
+  let k = Array.length its in
+  assert (k > 0);
+  let[@inline] next i = (i + 1) mod k in
+  if k = 1 then
+    foreach its.(0) yield
+  else if not (Array.exists _finished its) then begin
+    (* Sort the iterator array. *)
+    let compare it1 it2 = compare (_get it1) (_get it2) in
+    Array.sort compare its;
+    (* We maintain the following loop invariant: *)
+    (* - no iterator is finished; *)
+    (* - [p] is the index of the iterator with minimum key; *)
+    (* - [pp] is the previous index, so is the index of the
+         iterator with maximum key; [next pp] is [p]. *)
+    let rec search pp p =
+      if debug then assert (Array.for_all unfinished its);
+      if debug then assert (next pp = p);
+      let it = its.(p) in
+      let min = _get it in
+      let max = _get its.(pp) in
+      if E.(min = max) then begin
+        let aligned it = E.(_get it = min) in
+        if debug then assert (Array.for_all aligned its);
+        yield min;
+        _move it
+      end
+      else
+        _seek it max;
+      if unfinished it then
+        search p (next p)
+    in
+    search (k - 1) 0
+  end
 
 (* -------------------------------------------------------------------------- *)
 

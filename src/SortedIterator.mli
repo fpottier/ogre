@@ -37,6 +37,16 @@ val _move : 'key iterator -> unit
 val _seek : 'key iterator -> 'key -> unit
 val _finished : 'key iterator -> bool
 
+(**An [iter] function yields a sequence of keys by passing them to the
+   [yield] function that it receives as an argument. *)
+type 'key iter =
+  ('key -> unit) -> unit
+
+(**[foreach it] converts the iterator [it] to an [iter] function (which can be
+   used only once). In other words, [foreach it yield] runs the iterator [it]
+   and passes each element to the function [yield]. *)
+val foreach : 'key iterator -> 'key iter
+
 (**The functor [Make] expects an ordered type of keys. *)
 module Make (E : sig
   type t
@@ -73,12 +83,36 @@ end)
   val of_sorted_array : key array -> key iterator
 
   (**[intersect its] returns a fresh iterator for the intersection of the
-     sequences described by the iterators in the array [its]. The length of
-     the array [its] must be nonzero. The iterators in the array [its] must be
-     separate (i.e., acting on one of them does not affect the others). The
-     ownership of the iterators in the array [its] is consumed, so these
-     iterators must no longer be directly queried; instead, the iterator
-     returned by [intersect] must be queried. *)
+     sequences described by the iterators in the array [its].
+
+     The length of the array [its] must be nonzero. The iterators in the array
+     [its] must be pairwise distinct and unowned.
+
+     While this iterator is active, the iterators in the array [its] must not
+     be used; they become owned by this iterator. The array [its] also must
+     not be used.
+
+     Once this iterator is thrown away, the iterators in the array [its] can
+     be used again; they have been moved, and exactly one of them is finished.
+     The array [its] can also be used again; a permutation has been applied to
+     it. *)
   val intersect : key iterator array -> key iterator
+
+  (**[foreach_intersect its yield] is equivalent to, and slightly more
+     efficient than, [foreach (intersect its) yield]. In other words, it
+     applies the function [yield] in turn to each element in the intersection
+     of the sequences described by the iterators in the array [its].
+
+     The length of the array [its] must be nonzero. The iterators in the array
+     [its] must be pairwise distinct and unowned.
+
+     While iteration is ongoing, the iterators in the array [its] must not be
+     used. The array [its] also must not be used.
+
+     Once iteration is over, the iterators in the array [its] can be used
+     again; they have been moved, and exactly one of them is finished. The
+     array [its] can also be used again; a permutation has been applied to
+     it. *)
+  val foreach_intersect : key iterator array -> key iter
 
 end
