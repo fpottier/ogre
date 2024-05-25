@@ -87,17 +87,16 @@ end) = struct
     set_parent it2 it;
     it
 
-  let tail (a : 'a array) : 'a array =
-    let n = Array.length a in
-    Array.sub a 1 (n - 1)
-
-  let rec intersect its =
+  let rec intersect i its =
     let k = Array.length its in
     assert (0 < k);
-    if k = 1 then
-      its.(0)
+    if i + 1 = k then
+      its.(i)
     else
-      intersect2 its.(0) (intersect (tail its))
+      intersect2 its.(i) (intersect (i + 1) its)
+
+  let intersect its =
+    intersect 0 its
 
   let separate it1 it2 =
     assert (not it1.owned);
