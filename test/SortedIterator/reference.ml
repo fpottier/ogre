@@ -17,6 +17,11 @@ module Make (E : sig
   val compare : t -> t -> int
 end) = struct
 
+  let elements it =
+    let xs = it.remaining in
+    it.remaining <- [];
+    xs
+
   let get it =
     match it.remaining with
     | [] ->

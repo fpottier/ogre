@@ -87,6 +87,13 @@ let () =
   let spec = (nonempty % (R.unowned_array % iterator_array)) ^> iterator in
   declare "intersect" spec R.intersect CI.intersect;
 
+  (* To test the candidate function [foreach_intersect], we compose it with
+     [elements], which produces a list. *)
+  let spec = (nonempty % (R.unowned_array % iterator_array)) ^> list value in
+  declare "(fun its -> elements (foreach_intersect its))" spec
+    (fun its -> R.elements (R.intersect its))
+    (fun its -> C.elements (CI.foreach_intersect its));
+
   (* Artificial constrution functions for arrays of unowned, separate iterators. *)
 
   (* We provide the empty array (a constant) and a construction function [cons].
