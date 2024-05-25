@@ -380,10 +380,13 @@ let intersect (its : key iterator array) : key iterator =
    form where the producer (the join algorithm itself) is in control; that is,
    as an [iter] function, as opposed to an iterator. *)
 
+(* In comparison with the above version, where the consumer is in control, the
+   code is shorter and simpler. The mutable variables [finished] and [p]
+   disappear. Some arithmetic operations and an array access are saved. *)
+
 let foreach_intersect (its : key iterator array) (yield : key -> unit) =
   let k = Array.length its in
   assert (k > 0);
-  let[@inline] next i = (i + 1) mod k in
   if k = 1 then
     foreach its.(0) yield
   else if not (Array.exists _finished its) then
@@ -393,17 +396,17 @@ let foreach_intersect (its : key iterator array) (yield : key -> unit) =
     (* We maintain the following loop invariant: *)
     (* - no iterator is finished; *)
     (* - [p] is the index of the iterator with minimum key; *)
-    (* - [pp] is the previous index, so is the index of the
-         iterator with maximum key; [next pp] is [p]. *)
-    let rec search pp p =
+    (* - [pit] is the previous iterator, that is, the
+         iterator with maximum key. *)
+    let rec search p pit =
       let it = its.(p) in
       let min = _get it in
-      let max = _get its.(pp) in
+      let max = _get pit in
       if E.(min = max) then (yield min; _move it) else _seek it max;
       if unfinished it then
-        search p (next p)
+        search ((p + 1) mod k) it
     in
-    search (k - 1) 0
+    search 0 its.(k - 1)
 
 (* -------------------------------------------------------------------------- *)
 
