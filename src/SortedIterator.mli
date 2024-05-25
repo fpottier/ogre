@@ -47,6 +47,10 @@ type 'key iter =
    and passes each element to the function [yield]. *)
 val foreach : 'key iterator -> 'key iter
 
+(**[elements iter] runs the producer [iter] and returns a list of its
+   elements. *)
+val elements : 'key iter -> 'key list
+
 (**The functor [Make] expects an ordered type of keys. *)
 module Make (E : sig
   type t

@@ -45,6 +45,13 @@ let foreach (it : 'key iterator) (yield : 'key -> unit) : unit =
     _move it
   done
 
+(* This converts an [iter] function to a list of elements. *)
+
+let elements (iter : 'key iter) : 'key list =
+  let keys = ref [] in
+  iter (fun key -> keys := key :: !keys);
+  List.rev !keys
+
 (* -------------------------------------------------------------------------- *)
 
 (* The combinators that construct iterators are grouped inside a functor,
