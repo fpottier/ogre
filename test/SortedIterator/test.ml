@@ -64,16 +64,16 @@ let future it key =
 let () =
 
   let spec = (unfinished % (unowned % iterator)) ^> value in
-  declare "get" spec R.get C._get;
+  declare "get" spec R.get C.get;
 
   let spec = (unfinished % (unowned % iterator)) ^> unit in
-  declare "move" spec R.move C._move;
+  declare "move" spec R.move C.move;
 
   let spec = (unowned % iterator) ^>> fun it -> (future it % value) ^> unit in
-  declare "seek" spec R.seek C._seek;
+  declare "seek" spec R.seek C.seek;
 
   let spec = (unowned % iterator) ^> bool in
-  declare "finished" spec R.finished C._finished;
+  declare "finished" spec R.finished C.finished;
 
   let spec = unit ^> iterator in
   declare "empty" spec R.empty (fun () -> CI.empty);

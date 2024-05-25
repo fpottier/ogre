@@ -10,32 +10,32 @@
    [seek] update its internal state. *)
 type 'key iterator = {
 
-  get      : unit -> 'key;
+  _get      : unit -> 'key;
   (**[get()] assumes that the iterator is not finished, and returns its
      current key. *)
 
-  move     : unit -> unit;
+  _move     : unit -> unit;
   (**[move()] assumes that the iterator is not finished, and moves it to the
      next key in the sequence. If the current key was the last key, then the
      iterator becomes finished. *)
 
-  seek     : 'key -> unit;
+  _seek     : 'key -> unit;
   (**[seek key] assumes that the iterator is finished or that [get() <= key]
      holds. It moves the iterator forward by skipping all keys that are
      strictly less than [key]. In other words, it moves the iterator forward
      until either the iterator is finished or [key <= get()] holds. (We write
      [<=] to denote the order that this iterator obeys.) *)
 
-  finished : unit -> bool;
+  _finished : unit -> bool;
   (**[finished()] indicates whether the iterator is finished. *)
 
 }
 
 (* TODO *)
-val  _get : 'key iterator -> 'key
-val _move : 'key iterator -> unit
-val _seek : 'key iterator -> 'key -> unit
-val _finished : 'key iterator -> bool
+val  get : 'key iterator -> 'key
+val move : 'key iterator -> unit
+val seek : 'key iterator -> 'key -> unit
+val finished : 'key iterator -> bool
 
 (**An [iter] function yields a sequence of keys by passing them to the
    [yield] function that it receives as an argument. *)

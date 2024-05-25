@@ -5,28 +5,28 @@ let debug = true (* TODO *)
 (* A record type for iterators. *)
 
 type 'key iterator = {
-   get     : unit -> 'key;
-  move     : unit -> unit;
-  seek     : 'key -> unit;
-  finished : unit -> bool;
+   _get     : unit -> 'key;
+  _move     : unit -> unit;
+  _seek     : 'key -> unit;
+  _finished : unit -> bool;
 }
 
 (* Accessor functions for the record fields. *)
 
-let[@inline] _get it =
-  it.get()
+let[@inline] get it =
+  it._get()
 
-let[@inline] _move it =
-  it.move()
+let[@inline] move it =
+  it._move()
 
-let[@inline] _seek it x =
-  it.seek x
+let[@inline] seek it x =
+  it._seek x
 
-let[@inline] _finished it =
-  it.finished()
+let[@inline] finished it =
+  it._finished()
 
 let[@inline] unfinished it =
-  not (_finished it)
+  not (finished it)
 
 (* -------------------------------------------------------------------------- *)
 
@@ -41,8 +41,8 @@ type 'key iter =
 
 let foreach (it : 'key iterator) (yield : 'key -> unit) : unit =
   while unfinished it do
-    yield (_get it);
-    _move it
+    yield (get it);
+    move it
   done
 
 (* This converts an [iter] function to a list of elements. *)
@@ -85,22 +85,22 @@ end
    functor [Make], for simplicity. *)
 
 let empty : 'key iterator =
-  let  get () = assert false
-  and move () = assert false
-  and seek _  = ()
-  and finished () = true in
-  { get; move; seek; finished }
+  let  _get () = assert false
+  and _move () = assert false
+  and _seek _  = ()
+  and _finished () = true in
+  { _get; _move; _seek; _finished }
 
 (* The iterator produced by [singleton x] maintains one bit of mutable
    internal state, [shot]. *)
 
 let singleton (x : 'key) : 'key iterator =
   let shot = ref false in
-  let  get () = assert (not !shot); x
-  and move () = assert (not !shot); shot := true
-  and seek y  = if (not !shot) && E.(x < y) then shot := true
-  and finished () = !shot in
-  { get; move; seek; finished }
+  let  _get () = assert (not !shot); x
+  and _move () = assert (not !shot); shot := true
+  and _seek y  = if (not !shot) && E.(x < y) then shot := true
+  and _finished () = !shot in
+  { _get; _move; _seek; _finished }
 
 (* -------------------------------------------------------------------------- *)
 
@@ -121,17 +121,17 @@ let init (n : int) (xs : int -> key) : key iterator =
     (* A mutable integer field stores the iterator's current index. *)
     let current = ref 0
 
-    let[@inline] finished () =
+    let[@inline] _finished () =
       !current = n
 
     let[@inline] unfinished () =
       !current < n
 
-    let get () =
+    let _get () =
       assert (unfinished());
       xs !current
 
-    let move () =
+    let _move () =
       assert (unfinished());
       incr current
 
@@ -197,9 +197,9 @@ let init (n : int) (xs : int -> key) : key iterator =
           current := n
       end
 
-    let seek key =
+    let _seek key =
       if unfinished() then begin
-        assert E.(get() <= key);
+        assert E.(_get() <= key);
         (* Begin scanning at [!current] with a window of width 1. *)
         let i = !current in
         let j = i
@@ -208,7 +208,7 @@ let init (n : int) (xs : int -> key) : key iterator =
       end
 
   end in
-  { get; move; seek; finished }
+  { _get; _move; _seek; _finished }
 
 let of_sorted_array (a : key array) : key iterator =
   let n = Array.length a in
@@ -240,10 +240,10 @@ end) = struct
 
   (* One mutable Boolean field is used to record whether this iterator is
      finished. We maintain the following invariant: if any iterator in the
-     array [its] is finished, then the join is finished, that is, [!finished]
+     array [its] is finished, then the join is finished, that is, [!exhausted]
      is [true]. *)
-  let finished : bool ref =
-    ref (Array.exists _finished its)
+  let exhausted : bool ref =
+    ref (Array.exists finished its)
 
   (* One mutable integer field is used to hold the index of the iterator that
      is currently known to have the minimum key. We maintain the following
@@ -263,14 +263,14 @@ end) = struct
   (* [minimum()] is the minimum key among the current keys of all iterators in
      the array [its]. *)
   let[@inline] minimum () : key =
-    _get its.(!p)
+    get its.(!p)
 
   (* [maximum()] is the maximum key among the current keys of all iterators in
      the array [its]. *)
   let[@inline] maximum () : key =
-    _get its.(prev !p)
+    get its.(prev !p)
 
-  (* We say that the join iterator is stable if either [finished] is true or
+  (* We say that the join iterator is stable if either [!exhausted] is true or
      all iterators are positioned at the same key. *)
 
   (* [search] assumes that no iterator in the array [its] is finished. It
@@ -278,25 +278,25 @@ end) = struct
      intersection, until the join iterator is stable. *)
   let rec search () : unit =
     (* Precondition: no iterator is finished. *)
-    if debug then assert (not !finished);
+    if debug then assert (not !exhausted);
     if debug then assert (Array.for_all unfinished its);
     (* Look at the iterator [it] that is currently most far behind. Read its
        key, which is the minimum key [min]. *)
     let it = its.(!p) in
-    let min = _get it in
+    let min = get it in
     (* Read the maximum key [max]. *)
     let max = maximum() in
     (* Test whether the keys [min] and [max] coincide. *)
     if E.(min = max) then begin
       (* If they coincide, then all iterators in the array [its] are currently
          at this key. Thus, the join iterator is stable. Stop. *)
-      let aligned it = E.(_get it = min) in
+      let aligned it = E.(get it = min) in
       if debug then assert (Array.for_all aligned its)
     end
     else begin
       (* Otherwise, move the iterator [it] so that it reaches the key [max] or
          a greater key. Then, repair our current state. *)
-      _seek it max;
+      seek it max;
       repair it
     end
 
@@ -306,15 +306,15 @@ end) = struct
     p := next !p;
     (* If [it] becomes finished, then the join itself becomes finished,
        therefore stable. Otherwise, continue searching. *)
-    if _finished it then finished := true else search()
+    if finished it then exhausted := true else search()
 
   (* At initialization time, sort the iterators according to their first key.
      This establishes the second invariant. (Thereafter, the array is no
      longer modified.) Then, call [search], ensuring that the join becomes
      stable. *)
   let () =
-    if not !finished then begin
-      let compare it1 it2 = compare (_get it1) (_get it2) in
+    if not !exhausted then begin
+      let compare it1 it2 = compare (get it1) (get it2) in
       Array.sort compare its;
       search()
     end
@@ -322,43 +322,40 @@ end) = struct
   (* The public functions maintain the invariant that the join is stable. *)
 
   let[@inline] stable () =
-    !finished || E.(minimum() = maximum())
-
-  let[@inline] unfinished () =
-    not !finished
+    !exhausted || E.(minimum() = maximum())
 
   (* Public functions. *)
 
-  let finished () : bool =
-    !finished
+  let _finished () : bool =
+    !exhausted
 
-  let get () : key =
-    assert (unfinished());
+  let _get () : key =
+    assert (not !exhausted);
     if debug then assert (stable());
     minimum()
 
-  let move () : unit =
-    assert (unfinished());
+  let _move () : unit =
+    assert (not !exhausted);
     if debug then assert (stable());
     (* Ask the current minimal iterator to move, then repair.  *)
     let it = its.(!p) in
-    _move it;
+    move it;
     repair it
 
-  let seek key : unit =
-    if unfinished() then begin
+  let _seek key : unit =
+    if not !exhausted then begin
       if debug then assert (stable());
       assert E.(minimum() <= key);
       (* Ask the current minimal iterator to seek [key], then repair.  *)
       let it = its.(!p) in
-      _seek it key;
+      seek it key;
       repair it
     end
 
   (* Group the public functions to form an iterator. *)
 
   let iterator : key iterator =
-    { finished; get; move; seek }
+    { _get; _move; _seek; _finished }
 
 end
 
@@ -381,7 +378,7 @@ let intersect (its : key iterator array) : key iterator =
    as an [iter] function, as opposed to an iterator. *)
 
 (* In comparison with the above version, where the consumer is in control, the
-   code is shorter and simpler. The mutable variables [finished] and [p]
+   code is shorter and simpler. The mutable variables [exhausted] and [p]
    disappear. Some arithmetic operations and an array access are saved. *)
 
 let foreach_intersect (its : key iterator array) (yield : key -> unit) =
@@ -389,9 +386,9 @@ let foreach_intersect (its : key iterator array) (yield : key -> unit) =
   assert (k > 0);
   if k = 1 then
     foreach its.(0) yield
-  else if not (Array.exists _finished its) then
+  else if not (Array.exists finished its) then
     (* Sort the iterator array. *)
-    let compare it1 it2 = compare (_get it1) (_get it2) in
+    let compare it1 it2 = compare (get it1) (get it2) in
     Array.sort compare its;
     (* We maintain the following loop invariant: *)
     (* - no iterator is finished; *)
@@ -400,9 +397,9 @@ let foreach_intersect (its : key iterator array) (yield : key -> unit) =
          iterator with maximum key. *)
     let rec search p pit =
       let it = its.(p) in
-      let min = _get it in
-      let max = _get pit in
-      if E.(min = max) then (yield min; _move it) else _seek it max;
+      let min = get it in
+      let max = get pit in
+      if E.(min = max) then (yield min; move it) else seek it max;
       if unfinished it then
         search ((p + 1) mod k) it
     in
