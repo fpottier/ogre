@@ -96,6 +96,8 @@
   + enumerate the inhabitants of a class that have head symbol `f`;
   + enumerate all classes where at least one inhabitant has head symbol `f`;
   + enumerate the parents of a class along `f/i`.
+  Think about maintaining the sizes of these enumerations,
+  as size information could be useful to choose a good variable ordering.
   We can use Bloom filters to over-approximate:
   + the set of function symbols for which class `x` is a parent;
   + the set of function symbols for which class `x` is a child.
@@ -107,3 +109,23 @@
   + support for associative functions? (requires variable arity)
     (may be tolerable in congruence closure, but will explode when rewriting?)
   + support for contractive functions? `x = f(x) ∧ y = f(y) → x = y`
+
+## Leapfrog Join
+
+* Do we need a `union` combinator on iterators?
+
+* Implement examples of trie iterators.
+  - arity 1: `x ∈ X`, where the set `X` is represented by an ordinary (horizontal) iterator
+    + construct a horizontal iterator for all classes
+  - arity 2: `x = y` (equality over a set, by extension of an iterator of arity 1, representing this set)
+  - arity 2: `q ∋ p`, class q contains point p (which has structure)
+    + at level 1, must enumerate all classes
+    + at level 2, must enumerate all inhabitants with nonnull structure
+
+* Think about computing a variable ordering.
+  + there exists one only if the graph is acyclic
+  + one can always make it acyclic by inventing more variables (and equality constraints),
+    but we probably do not want to do that?
+  Think about computing the best variable ordering.
+  + once ordering is found/decided, renumber the variables
+    (apply reverse permutation when yielding an assignment)
