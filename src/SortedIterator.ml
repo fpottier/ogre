@@ -386,7 +386,7 @@ let foreach_intersect (its : key iterator array) (yield : key -> unit) =
   let[@inline] next i = (i + 1) mod k in
   if k = 1 then
     foreach its.(0) yield
-  else if not (Array.exists _finished its) then begin
+  else if not (Array.exists _finished its) then
     (* Sort the iterator array. *)
     let compare it1 it2 = compare (_get it1) (_get it2) in
     Array.sort compare its;
@@ -396,24 +396,14 @@ let foreach_intersect (its : key iterator array) (yield : key -> unit) =
     (* - [pp] is the previous index, so is the index of the
          iterator with maximum key; [next pp] is [p]. *)
     let rec search pp p =
-      if debug then assert (Array.for_all unfinished its);
-      if debug then assert (next pp = p);
       let it = its.(p) in
       let min = _get it in
       let max = _get its.(pp) in
-      if E.(min = max) then begin
-        let aligned it = E.(_get it = min) in
-        if debug then assert (Array.for_all aligned its);
-        yield min;
-        _move it
-      end
-      else
-        _seek it max;
+      if E.(min = max) then (yield min; _move it) else _seek it max;
       if unfinished it then
         search p (next p)
     in
     search (k - 1) 0
-  end
 
 (* -------------------------------------------------------------------------- *)
 
