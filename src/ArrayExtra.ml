@@ -1,5 +1,22 @@
 open Array
 
+let filter_map f a =
+  a
+  |> Array.to_list
+  |> List.filter_map f
+  |> Array.of_list
+
+let filter_mapi f a =
+  let ys = ref [] in
+  Array.iteri (fun i x ->
+    match f i x with
+    | Some y ->
+        ys := y :: !ys
+    | None ->
+        ()
+  ) a;
+  Array.of_list (List.rev !ys)
+
 let[@inline] transform f a =
   for i = 0 to length a - 1 do
     a.(i) <- f a.(i)

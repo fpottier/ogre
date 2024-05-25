@@ -1,3 +1,13 @@
+(**[filter_map f xs] applies [f] to every element [x] of the array [xs],
+   filters out [None] results, and returns an array of the remaining
+   results. *)
+val filter_map : ('a -> 'b option) -> 'a array -> 'b array
+
+(**[filter_mapi f xs] applies [f] to every index-element pair [(i, xs)] of
+   the array [xs], filters out [None] results, and returns an array of the
+   remaining results. *)
+val filter_mapi : (int -> 'a -> 'b option) -> 'a array -> 'b array
+
 (**[transform f a] applies the transformation [f] to every element of the
    array [a], in turn, from left to right. The array is updated in place. *)
 val transform : ('a -> 'a) -> 'a array -> unit
