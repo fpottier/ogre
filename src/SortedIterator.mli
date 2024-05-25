@@ -31,10 +31,16 @@ type 'key iterator = {
 
 }
 
-(* TODO *)
+(**[get it] is (recommended) sugar for [it._get()]. *)
 val  get : 'key iterator -> 'key
+
+(**[move it] is (recommended) sugar for [it._move()]. *)
 val move : 'key iterator -> unit
+
+(**[seek it key] is (recommended) sugar for [it._seek key]. *)
 val seek : 'key iterator -> 'key -> unit
+
+(**[finished it] is (recommended) sugar for [it._finished()]. *)
 val finished : 'key iterator -> bool
 
 (**An [iter] function yields a sequence of keys by passing them to the
