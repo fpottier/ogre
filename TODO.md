@@ -13,9 +13,6 @@
 
 ## FlatHashSet
 
-* Do we need a variant of `add` that indicates which
-  equivalent value was found?
-
 * Set up a benchmark. Compare with `Hashtbl`.
 
 * Determine whether it is worthwhile to get rid of the two sentinels,
@@ -88,7 +85,7 @@
   the survivor should be the point that has more parents? Benchmark.
 
 * (Boring.) Decide whether parent lists should be immutable linked lists or
-  mutable vectors. Benchmark.
+  mutable vectors or something else (ordered sets?). (Benchmark.)
 
 * We may need the ability to:
   + enumerate all classes;
@@ -96,9 +93,14 @@
   + enumerate the inhabitants of a class that have head symbol `f`;
   + enumerate all classes where at least one inhabitant has head symbol `f`;
   + enumerate the parents of a class along `f/i`.
+
   Think about maintaining the sizes of these enumerations,
   as size information could be useful to choose a good variable ordering.
-  We can use Bloom filters to over-approximate:
+
+  Develop an observer API so that these auxiliary data structures can be
+  maintained outside of the core congruence closure algorithm.
+
+* We can use Bloom filters to over-approximate:
   + the set of function symbols for which class `x` is a parent;
   + the set of function symbols for which class `x` is a child.
 
@@ -118,6 +120,7 @@
   - arity 1: `x ∈ X`, where the set `X` is represented by an ordinary (horizontal) iterator
     + construct a horizontal iterator for all classes
   - arity 2: `x = y` (equality over a set, by extension of an iterator of arity 1, representing this set)
+  - arity 2: enumerate a set of pairs (stored in an OCaml set) with lexicographic ordering
   - arity 2: `q ∋ p`, class q contains point p (which has structure)
     + at level 1, must enumerate all classes
     + at level 2, must enumerate all inhabitants with nonnull structure
