@@ -181,8 +181,8 @@ let drive { name; quota; basis; run } =
 
 let display (_duration, { repetitions = _; cycles; nanos; minor; major; promoted }) =
   let allocated = major +. minor -. promoted in
-  printf "Cycles    | Nanos     | Major     | Minor     | Promoted  | Allocated |\n";
-  printf "%9f | %9f | %9f | %9f | %9f | %9f |\n%!"
+  eprintf "Cycles     | Nanos      | Major      | Minor      | Promoted   | Allocated  |\n";
+  eprintf "%.3Ef | %.3Ef | %.3Ef | %.3Ef | %.3Ef | %.3Ef |\n%!"
     cycles nanos minor major promoted allocated
 
 (* -------------------------------------------------------------------------- *)
