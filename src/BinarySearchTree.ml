@@ -120,8 +120,8 @@ module[@inline] OCamlSet
         add_min_element v r
     | _, TLeaf ->
         add_max_element v l
-    | TNode { l = ll; v = lv; r = lr; h = lh},
-      TNode{l = rl; v = rv; r = rr; h = rh} ->
+    | TNode { l = ll; v = lv; r = lr; h = lh },
+      TNode { l = rl; v = rv; r = rr; h = rh } ->
         if lh > rh + 2 then bal ll lv (join lr v r) else
         if rh > lh + 2 then bal (join l v rl) rv rr else
         create l v r
