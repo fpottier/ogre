@@ -19,13 +19,21 @@ let insertion u =
   let basis = n in
   let a = Array.init n (fun _i -> Random.int u) in
 
-  let name = sprintf "Insertion (universe size %d) (new code)" u
+  let name = sprintf "Insertion (universe size %d) (new code, add)" u
   and run () () =
     Array.fold_left (fun s x -> C.add x s) C.empty a
     |> Sys.opaque_identity
     |> ignore
   in
   let insertion_new = B.benchmark ~name ~quota ~basis ~run in
+
+  let name = sprintf "Insertion (universe size %d) (new code, add2)" u
+  and run () () =
+    Array.fold_left (fun s x -> C.add2 x s) C.empty a
+    |> Sys.opaque_identity
+    |> ignore
+  in
+  let insertion_add2 = B.benchmark ~name ~quota ~basis ~run in
 
   let name = sprintf "Insertion (universe size %d) (OCaml Set)" u
   and run () () =
@@ -35,7 +43,7 @@ let insertion u =
   in
   let insertion_old = B.benchmark ~name ~quota ~basis ~run in
 
-  [ insertion_old; insertion_new ]
+  [ insertion_old; insertion_new; insertion_add2 ]
 
 (* -------------------------------------------------------------------------- *)
 

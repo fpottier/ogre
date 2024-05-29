@@ -9,6 +9,7 @@ module M (E : OrderedType) : sig
   type t = set
   val empty : set
   val add : elt -> set -> set
+  val add2 : elt -> set -> set
   val remove : elt -> set -> set
   val union : set -> set -> set
   val inter : set -> set -> set
