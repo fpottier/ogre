@@ -1,5 +1,10 @@
 open Printf
 
+module Int = struct
+  type t = int
+  let equal = Int.equal
+  let hash = Hashtbl.hash (* in OCaml 5.1, [Int.hash] could be preferred *)
+end
 module B = Common.Benchmark
 module O = Ogre.FlatHashSet.Make(Int)
 module H = Hashtbl.Make(Int)

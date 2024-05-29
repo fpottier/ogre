@@ -134,8 +134,8 @@ let equal =
 let compare =
   Int.compare
 
-let hash =
-  Int.hash
+let hash (x : point) =
+  Hashtbl.hash x (* in OCaml 5.1, [Int.hash] can be preferred *)
 
 let show (x : point) =
   Printf.sprintf "%d" (x :> int)

@@ -7,7 +7,7 @@ module V = struct
   type t = int
   let normalize x = x lor 1
   let equal x y = Int.equal (normalize x) (normalize y)
-  let hash x = Int.hash (normalize x)
+  let hash x = Hashtbl.hash (normalize x)
 end
 
 module R = Reference.Make(V)
