@@ -209,17 +209,17 @@ let add (k : key) (t : tree) : tree =
 let rec add2 (x : key) (t : tree) : tree =
   match view t with
   | Leaf ->
-     singleton x
- | Node (l, v, r) ->
-     let c = E.compare x v in
-     if c = 0 then
-       t
-     else if c < 0 then
-       let ll = add2 x l in
-       if l == ll then t else bal ll v r
-     else
-       let rr = add2 x r in
-       if r == rr then t else bal l v rr
+      singleton x
+  | Node (l, v, r) ->
+      let c = E.compare x v in
+      if c = 0 then
+        t
+      else if c < 0 then
+        let ll = add2 x l in
+        if l == ll then t else bal ll v r
+      else
+        let rr = add2 x r in
+        if r == rr then t else bal l v rr
 
 let remove (k : key) (t : tree) : tree =
   let l, _, r = split k t in
