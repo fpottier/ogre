@@ -6,6 +6,7 @@ end
 module M (E : OrderedType) : sig
   type elt = E.t
   type set
+  type t = set
   val empty : set
   val add : elt -> set -> set
   val remove : elt -> set -> set

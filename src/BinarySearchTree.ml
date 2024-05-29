@@ -252,11 +252,9 @@ let rec xor (t1 : tree) (t2 : tree) : tree =
 
 (* The set API. *)
 
-type elt =
-  key
-
-type set =
-  tree
+type elt = key
+type set = tree
+type t = set
 
 let empty =
   leaf
