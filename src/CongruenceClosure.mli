@@ -26,8 +26,8 @@ module type STRUCTURE = sig
   (**[nonnull s] determines whether the structure [s] is not [null]. *)
   val nonnull : 'a t -> bool
 
-  (**[equal equal s1 s2] determines whether the structures [s1] and [s2] are equal.
-     The parameter [equal] is used to compare leaves. *)
+  (**[equal equal s1 s2] determines whether the structures [s1] and [s2] are
+     equal. The parameter [equal] is used to compare leaves. *)
   val equal   : ('a -> 'a -> bool) -> ('a t -> 'a t -> bool)
 
   (**[hash hash s] computes a hash code for the structure [s]. The parameter
