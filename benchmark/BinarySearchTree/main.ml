@@ -3,6 +3,7 @@ open Printf
 module B = Common.Benchmark
 module R = Set.Make(Int)
 module C = Ogre.BinarySearchTree.M(Int)
+module F = Ogre.BinarySearchTree.Flat(Int)
 
 let quota =
   "5.0s"
@@ -19,21 +20,21 @@ let insertion u =
   let basis = n in
   let a = Array.init n (fun _i -> Random.int u) in
 
-  let name = sprintf "Insertion (universe size %d) (new code, add)" u
+  let name = sprintf "Insertion (universe size %d) (new modular code)" u
   and run () () =
     Array.fold_left (fun s x -> C.add x s) C.empty a
     |> Sys.opaque_identity
     |> ignore
   in
-  let insertion_new = B.benchmark ~name ~quota ~basis ~run in
+  let insertion_modular = B.benchmark ~name ~quota ~basis ~run in
 
-  let name = sprintf "Insertion (universe size %d) (new code, add2)" u
+  let name = sprintf "Insertion (universe size %d) (new flat code)" u
   and run () () =
-    Array.fold_left (fun s x -> C.add2 x s) C.empty a
+    Array.fold_left (fun s x -> F.add x s) F.empty a
     |> Sys.opaque_identity
     |> ignore
   in
-  let insertion_add2 = B.benchmark ~name ~quota ~basis ~run in
+  let insertion_flat = B.benchmark ~name ~quota ~basis ~run in
 
   let name = sprintf "Insertion (universe size %d) (OCaml Set)" u
   and run () () =
@@ -43,7 +44,7 @@ let insertion u =
   in
   let insertion_old = B.benchmark ~name ~quota ~basis ~run in
 
-  [ insertion_old; insertion_new; insertion_add2 ]
+  [ insertion_old; insertion_modular; insertion_flat ]
 
 (* -------------------------------------------------------------------------- *)
 
