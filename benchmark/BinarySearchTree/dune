@@ -1,5 +1,0 @@
-(executable
-  (name main)
-  (libraries ogre common)
-  (ocamlopt_flags (:standard -unsafe))
-)
