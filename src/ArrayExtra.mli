@@ -49,3 +49,25 @@ val sort_and_iter_unique :
   ('a -> 'a -> int) ->
   ('a -> unit) ->
   'a array -> unit
+
+type run =
+  int * int
+
+(**[foreach_increasing_run compare yield accu a] iterates over the consecutive
+   increasing runs of elements of the array [a]. The total ordering function
+   [compare] is used to identify increasing runs. Each run is described as a
+   semi-open interval [(i, j)] of indices into the array [a]. Each run is
+   passed in turn to the function [yield]. An accumulator, whose initial value
+   is [accu], is threaded through the sequence of calls to [yield]. *)
+val foreach_increasing_run :
+  ('a -> 'a -> int) ->
+  ('b -> run -> 'b) ->
+  'b -> 'a array -> 'b
+
+(**[increasing_run compare a] returns a list of the consecutive increasing
+   runs of elements of the array [a]. The total ordering function [compare] is
+   used to identify increasing runs. Each run is described as a semi-open
+   interval [(i, j)] of indices into the array [a]. *)
+val increasing_runs :
+  ('a -> 'a -> int) ->
+  'a array -> run list
