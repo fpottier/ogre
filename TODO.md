@@ -105,6 +105,7 @@
   + the set of function symbols for which class `x` is a child.
 
 * Think about extensions of congruence closure:
+  + support for PERs? (check Sébastien Michelland's work)
   + support for injective functions? `f(x) = f(y) → x = y`
   + support for mutually exclusive functions? `f(x) = g(y) → False`
   + support for commutative functions? `f(x, y) = f(y, x)`
