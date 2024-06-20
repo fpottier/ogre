@@ -80,4 +80,62 @@ module Make (Structure : STRUCTURE) () : sig
      congruence relation that includes these equations. *)
   val equiv : point -> point -> bool
 
+  (**The operation of the congruence closure algorithm can be observed
+     by declaring observers of several types of events, such as the
+     creation of new points, the fusion of two equivalence classes, and
+     so on. This allows the user to maintain certain data structures
+     which the congruence closure algorithm itself does not need.
+
+     For each type of event, zero, one, or several observers can be
+     installed. When an event takes place, its observers are invoked in
+     an arbitrary order.
+
+     An observer must {i not} affect the operation of the algorithm by
+     invoking one of the above functions. *)
+  module Watch : sig
+
+    (**A "new point" event takes place when a new point, without
+       structure, is created. In other words, it takes place when
+       [fresh()] is invoked. *)
+    type new_point =
+      point -> unit
+
+    (**A "new point with structure" event takes place when a new point,
+       with nonnull structure [s], is created. This occurs when
+       [construct s] is invoked, provided no point with structure [s]
+       exists already. *)
+    type new_point_with_structure =
+      point -> structure -> unit
+
+    (**A "fusion" event takes place when two equivalence classes have
+       just been merged. The first point is the victim, that is, the
+       representative of the equivalence class that has disappeared.
+       The second point is the survivor, that is, the representative
+       of the remaining equivalence class. *)
+    type fusion =
+      point -> point -> unit
+
+    (**A "point loses structure" event takes place when a point that has
+       nonnull structure loses its structure. This happens when the
+       congruence closure algorithm detects that two points in the same
+       equivalence class have the same structure. *)
+    type point_loses_structure =
+      point -> unit
+
+    (**[new_point o] installs [o] as an observer of "new point" events. *)
+    val new_point : new_point -> unit
+
+    (**[new_point_with_structure o] installs [o] as an observer of "new
+       point with structure" events. *)
+    val new_point_with_structure : new_point_with_structure -> unit
+
+    (**[fusion o] installs [o] as an observer of "fusion" events. *)
+    val fusion : fusion -> unit
+
+    (**[point_loses_structure o] installs [o] as an observer of "point
+       loses structure" events. *)
+    val point_loses_structure : point_loses_structure -> unit
+
+  end
+
 end

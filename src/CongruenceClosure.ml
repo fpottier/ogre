@@ -255,6 +255,70 @@ end
 
 (* -------------------------------------------------------------------------- *)
 
+(* Declaring and invoking observers. *)
+
+module Watch = struct
+
+  type new_point =
+    point -> unit
+
+  type new_point_with_structure =
+    point -> structure -> unit
+
+  type fusion =
+    point -> point -> unit
+
+  type point_loses_structure =
+    point -> unit
+
+  type observers = {
+    mutable new_point : new_point list;
+    mutable new_point_with_structure : new_point_with_structure list;
+    mutable fusion : fusion list;
+    mutable point_loses_structure : point_loses_structure list;
+  }
+
+  let observers = {
+    new_point = [];
+    new_point_with_structure = [];
+    fusion = [];
+    point_loses_structure = [];
+  }
+
+  let new_point (o : new_point) =
+    observers.new_point <- o :: observers.new_point
+
+  let new_point_with_structure (o : new_point_with_structure) =
+    observers.new_point_with_structure <- o :: observers.new_point_with_structure
+
+  let fusion (o : fusion) =
+    observers.fusion <- o :: observers.fusion
+
+  let point_loses_structure (o : point_loses_structure) =
+    observers.point_loses_structure <- o :: observers.point_loses_structure
+
+end
+
+module Trigger = struct
+
+  open Watch
+
+  let new_point (p : point) =
+    List.iter (fun o -> o p) observers.new_point
+
+  let new_point_with_structure (p : point) (s : structure) =
+    List.iter (fun o -> o p s) observers.new_point_with_structure
+
+  let fusion (victim : point) (survivor : point) =
+    List.iter (fun o -> o victim survivor) observers.fusion
+
+  let point_loses_structure (p : point) =
+    List.iter (fun o -> o p) observers.point_loses_structure
+
+end
+
+(* -------------------------------------------------------------------------- *)
+
 (* We set up a "structure table", that is, a mapping of points to structures. *)
 
 (* A point receives an initial structure (which may be null) when it is
@@ -827,6 +891,8 @@ let fresh () : point =
   S.push Structure.null;
   (* and an empty parent list. *)
   Parent.push();
+  (* Invoke the observer. *)
+  Trigger.new_point x;
   if verbose then
     say "Created new point %s (without structure).\n%!" (show x);
   x
@@ -904,6 +970,8 @@ let construct (s : structure) : point =
          Duplicate entries will be detected and eliminated if and when this
          parent list is scanned. *)
       Structure.iter (fun child -> Parent.add child x) s;
+      (* Invoke the observer. *)
+      Trigger.new_point_with_structure x s;
       x
 
 (* -------------------------------------------------------------------------- *)
@@ -996,7 +1064,9 @@ let[@inline] process_point x =
          repaired. *)
       (* Any occurrence of [x] in a parent list is now garbage, as [x] has
          no structure. Parent lists are cleaned up when they are scanned. *)
-      S.destroy x
+      S.destroy x;
+      (* Invoke the observer. *)
+      Trigger.point_loses_structure x
 
 (* -------------------------------------------------------------------------- *)
 
@@ -1088,7 +1158,9 @@ let process_equation (x, y) =
         (show victim);
     Parent.filtered_iter victim (process_parent survivor);
     (* The victim no longer has a parent list. *)
-    Parent.kill victim
+    Parent.kill victim;
+    (* Invoke the observer. *)
+    Trigger.fusion victim survivor
   end
 
 (* -------------------------------------------------------------------------- *)
