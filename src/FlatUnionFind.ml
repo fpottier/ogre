@@ -49,9 +49,6 @@ let uf =
 type point = int
 type t = point
 
-(* [dummy] is not a valid index, so, technically, not a point. *)
-let dummy : point = -1
-
 let[@inline] info (x : point) : info =
   V.get uf x
 
