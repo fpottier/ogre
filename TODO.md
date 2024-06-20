@@ -60,12 +60,19 @@
 
 ## Vectors
 
-* Avoid code duplication between `Vector` and `IntVector`?
+* Propose both monomorphic vectors and polymorphic vectors.
+  Can code duplication be avoided? (I think not.)
 
-* Instead of requiring a `default` element, require an `array_make` function.
-  This could help address the previous point. A related idea: instead of
-  immediately allocating the array, wait until an element is available.
-  (It should be possible to combine these ideas.)
+* Parameterize monomorphic vectors over an array factory.
+  (And avoid `Array.init`, `Array.blit`, etc.)
+
+* Decide how to set `defensive`. Offer both defensive and
+  optimistic variants of each `Vector` module? (Easy, without
+  code duplication; requires defining module types.)
+
+* Improve the compatibility of our `Vector` modules with OCaml's `Dynarray`.
+
+* Make vectors a separate library.
 
 * Decide whether it is safe to use uninitialized, unscanned arrays of
   integers; or just unscanned arrays of integers.
