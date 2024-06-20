@@ -65,12 +65,16 @@ let[@inline] set v i x =
   validate v i;
   A.set v.data i x
 
+exception Empty
+
 let pop v =
   let { length; _ } = v in
-  assert (length > 0);
-  let i = length - 1 in
-  v.length <- i;
-  A.get v.data i
+  if length > 0 then
+    let i = length - 1 in
+    v.length <- i;
+    A.get v.data i
+  else
+    raise Empty
 
 let pop_opt v =
   let { length; _ } = v in
@@ -83,9 +87,11 @@ let pop_opt v =
 
 let drop v =
   let { length; _ } = v in
-  assert (length > 0);
-  let i = length - 1 in
-  v.length <- i
+  if length > 0 then
+    let i = length - 1 in
+    v.length <- i
+  else
+    raise Empty
 
 let truncate v n =
   assert (0 <= n);

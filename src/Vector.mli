@@ -58,12 +58,15 @@ val push : 'a vector -> 'a -> unit
    If the vector is empty, [None] is returned. *)
 val pop_opt : 'a vector -> 'a option
 
+(**[Empty] is raised by [pop] and [drop]. *)
+exception Empty
+
 (**[pop v] removes and returns the last element of the vector [v].
-   The vector must be nonempty. *)
+   If the vector is empty, [Empty] is raised. *)
 val pop : 'a vector -> 'a
 
 (**[drop v] removes the last element of the vector [v].
-   The vector must be nonempty. *)
+   If the vector is empty, [Empty] is raised. *)
 val drop : 'a vector -> unit
 
 (**If [n] is less than [length v], then [truncate v n] sets the length of the
