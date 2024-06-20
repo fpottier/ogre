@@ -63,7 +63,9 @@
 * Avoid code duplication between `Vector` and `IntVector`?
 
 * Instead of requiring a `default` element, require an `array_make` function.
-  This could help address the previous point.
+  This could help address the previous point. A related idea: instead of
+  immediately allocating the array, wait until an element is available.
+  (It should be possible to combine these ideas.)
 
 * Decide whether it is safe to use uninitialized, unscanned arrays of
   integers; or just unscanned arrays of integers.
@@ -86,6 +88,8 @@
 
 * (Boring.) Decide whether parent lists should be immutable linked lists or
   mutable vectors or something else (ordered sets?). (Benchmark.)
+
+* (Boring.) Measure the overhead of observers. Can it be optimized?
 
 * We may need the ability to:
   + enumerate all classes;
