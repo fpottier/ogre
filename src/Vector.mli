@@ -1,6 +1,12 @@
 (**A vector holds a sequence of values. The length of the vector is the
    length of this sequence. The capacity of the vector is at least equal
-   to its length, and can be greater than its length. *)
+   to its length, and can be greater than its length.
+
+   This data structure does {i not} include a protection against memory
+   leaks. If a vector's capacity is greater than its length, then the
+   logically empty slots in the data array can contain stale values, which
+   in the eyes of the GC remain reachable. This problem can be avoided by
+   explicitly calling [reset] or [fit_capacity]. *)
 type 'a vector
 
 type length = int
@@ -13,24 +19,17 @@ val length : 'a vector -> length
 (**[s_empty v] is equivalent to [length v = 0]. *)
 val is_empty : 'a vector -> bool
 
-(**[capacity v] is the (physical) capacity of the vector [v].
-   It is greater than or equal to [length v]. *)
-val capacity : 'a vector -> capacity
+(**[make capacity] creates a new vector of length 0 and capacity
+   [capacity]. *)
+val make : capacity -> 'a vector
 
-(**[make capacity default] creates a new vector of length 0 and capacity
-   [capacity]. The [default] element is used to fill empty slots when the
-   vector is created or enlarged. *)
-val make : capacity -> 'a -> 'a vector
+(**[create()] creates a new vector of length 0 and capacity 0.
+   It is equivalent to [make 0]. *)
+val create : unit -> 'a vector
 
-(**[create default] creates a new vector of length 0 and capacity 0.
-   It is equivalent to [make 0 default]. *)
-val create : 'a -> 'a vector
-
-(**[init n default f] creates a new vector of length and capacity [n]
-   and initializes it by storing the value [f i] at each index [i].
-   The [default] element is used to fill empty slots when the vector
-   is enlarged. *)
-val init : length -> 'a -> (index -> 'a) -> 'a vector
+(**[init n f] creates a new vector of length and capacity [n]
+   and initializes it by storing the value [f i] at each index [i]. *)
+val init : length -> (index -> 'a) -> 'a vector
 
 (**[copy v] creates a new vector of length and capacity [length v]
    and initializes it with a copy of the data stored in [v]. *)
@@ -113,3 +112,8 @@ val find : ('a -> bool) -> 'a vector -> int
    vector [v]. The user-supplied function [f] is used to obtain a
    textual representation of each element. *)
 val show : ('a -> string) -> 'a vector -> string
+
+(**/**)
+(**[check] is used only during testing. *)
+val check : 'a vector -> unit
+(**/**)

@@ -337,7 +337,7 @@ module S = struct
 
   (**This is the structure table. *)
   let structure : structure Vector.vector =
-    Vector.create Structure.null
+    Vector.create()
 
   (**[push s] declares the existence of a new point with structure [s]. *)
   let[@inline] push (s : structure) =
@@ -576,7 +576,7 @@ module Parent = struct
      canonical points to parent lists. At noncanonical points, it stores
      the value [dummy]. *)
   let parent : parents Vector.vector =
-    Vector.create dummy
+    Vector.create()
 
   (* Internal; can be applied to a noncanonical point. *)
   let[@inline] get (x : point) : parents =
@@ -710,7 +710,7 @@ module Waiting = struct
   (**The waiting queue is implemented as a vector. The order in which
      equations appear in the vector is irrelevant.*)
   let waiting : equation Vector.vector =
-    Vector.create (U.dummy, U.dummy)
+    Vector.create()
 
   (**[insert x y] inserts the equation [x = y] into the waiting queue. *)
   let[@inline] insert (x : point) (y : point) =
