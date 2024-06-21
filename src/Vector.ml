@@ -177,15 +177,13 @@ let set_lower_capacity v new_capacity =
   end
 
 (* [really_enforce_current_capacity] does not change the vector's capacity,
-   but ensures that the length of the [data] array is [capacity]. If a new
-   array must be allocated, then [dummy] is used to initialize it. *)
+   but ensures that the length of the [data] array is [capacity]. A new array
+   is allocated; the value [dummy] is used to initialize it. *)
 
 let[@inline] really_enforce_current_capacity v dummy =
+  assert (v.length = 0 && A.length v.data = 0);
   assert (0 < v.capacity);
-  if A.length v.data = 0 then begin
-    assert (v.length = 0);
-    v.data <- A.make v.capacity dummy
-  end
+  v.data <- A.make v.capacity dummy
 
 (* [really_set_higher_capacity] increases the vector's capacity and
    immediately re-allocates the [data] array so as to match the new
@@ -271,17 +269,32 @@ let (* public *) fit_capacity v =
 (* Pushing. *)
 
 let (* public *) push v x =
-  let { length; _ } = v in
-  if length < v.capacity then begin
+  let { length; data; _ } = v in
+  (* On the fast path, one test suffices. *)
+  if length < A.length data then begin
+    (* A physical array slot exists. *)
+    A.set data length x;
+    v.length <- length + 1
+  end
+  else if length < v.capacity then begin
+    (* The length of the [data] array is less than [capacity]. This
+       implies that the logical length of the vector is zero. *)
+    assert (length = 0);
     really_enforce_current_capacity v x;
-    A.set v.data length x;
+    let { data; _ } = v in
+    assert (A.length data = v.capacity);
+    (* Try again. *)
+    let length = 0 in
+    A.set data length x;
     v.length <- length + 1
   end
   else begin
+    (* The [data] array is full. *)
     assert (length = v.capacity);
     really_ensure_higher_capacity v (length + 1) x;
     (* Try again. *)
-    let { length; data; _ } = v in
+    let { data; _ } = v in
+    assert (A.length data = v.capacity);
     assert (length < v.capacity);
     A.set data length x;
     v.length <- length + 1
