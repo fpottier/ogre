@@ -60,23 +60,7 @@
 
 ## Vectors
 
-* Propose both monomorphic vectors and polymorphic vectors.
-  Can code duplication be avoided? (I think not.)
-
-* Parameterize monomorphic vectors over an array factory.
-  (And avoid `Array.init`, `Array.blit`, etc.)
-
-* Decide how to set `defensive`. Offer both defensive and
-  optimistic variants of each `Vector` module? (Easy, without
-  code duplication; requires defining module types.)
-
-* Improve the compatibility of our `Vector` modules with OCaml's `Dynarray`.
-
-* Make vectors a separate library.
-
-* Decide whether it is safe to use uninitialized, unscanned arrays of
-  integers; or just unscanned arrays of integers.
-  Benchmark.
+* Make vectors a separate library. (Include `PriorityQueue` in it?)
 
 ## CongruenceClosure
 
@@ -123,6 +107,8 @@
   + support for associative functions? (requires variable arity)
     (may be tolerable in congruence closure, but will explode when rewriting?)
   + support for contractive functions? `x = f(x) ∧ y = f(y) → x = y`
+
+* Look at [Frédéric's implementation](https://github.com/let-def/grenier/blob/master/congre/congre.mli).
 
 ## Leapfrog Join
 
