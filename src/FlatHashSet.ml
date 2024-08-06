@@ -448,13 +448,14 @@ let[@inline] cleanup (s : set) =
   resize s 1
 
 let iter f (s : set) =
-  s.data |> Array.iter @@ fun content ->
-    match content with
+  for i = 0 to Array.length s.data - 1 do
+    match Array.get s.data i with
     | Void
     | Tomb ->
         ()
     | Data x ->
         f x
+  done
 
 let show show (s : set) =
   "{" ^
