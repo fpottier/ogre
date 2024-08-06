@@ -8,22 +8,17 @@
   for use in concurrent accesses? (Maybe not necessary,
   if the read-only phase cannot see any non-representative points.)
 
-* Add a compaction functor,
-  creating a new UnionFind instance.
-
 ## FlatHashSet
 
 * Set up a benchmark. Compare with `Hashtbl`.
 
+* Use `unsafe_get` and `unsafe_set`.
+
 * Determine whether it is worthwhile to get rid of the two sentinels,
   so as to avoid allocation in the `Data` case.
 
-* Determine whether the code can (should) be specialized to the case
-  where elements are integers.
-
-* Implement a "Swiss table" variant where there is a metadata array
-  on the side, whose entries can be read 8 by 8. Test. Benchmark. (But first,
-  measure the average length of linear scans in the current FlatHashSet.)
+* Specialize the code to the case where elements are integers. Use
+  Hector's integer arrays.
 
 ## Benchmarks
 
@@ -58,10 +53,6 @@
 
 * Remove `TODOs` in the code and move them here, if they are worthwhile.
 
-## Vectors
-
-* Make vectors a separate library. (Include `PriorityQueue` in it?)
-
 ## CongruenceClosure
 
 * Implement a `diagnostics` function.
@@ -71,7 +62,9 @@
 
 * (Important.) Benchmark the priority queue, compared to other strategies
   (priority queue with reverse ordering; FIFO ordering; LIFO ordering).
-  Also, benchmark `process` versus `alt_process`.
+  Let the priority queue use `unsafe_get` and `unsafe_set`.
+
+* Benchmark `process` versus `alt_process`.
 
 * (Painful.) Are we certain that it is a good idea to let the union-find
   algorithm choose the survivor? Should we instead follow DST and decide that
