@@ -34,6 +34,15 @@ let value =
 let absent (s : R.set) (x : int) : bool =
   not (R.mem s x)
 
+(* We test [iter] by converting it to an [elements] function.
+   This function must produce a sorted list, because the order
+   in which elements are produced is unspecified. *)
+
+let elements_of_iter iter v =
+  let xs = ref [] in
+  iter (fun x -> xs := x :: !xs) v;
+  List.sort Int.compare !xs
+
 (* -------------------------------------------------------------------------- *)
 
 (* Declare the operations. *)
@@ -66,6 +75,10 @@ let () =
 
   let spec = set ^> unit in
   declare "cleanup" spec R.cleanup C.cleanup;
+
+  let spec = set ^> list value in
+  declare "elements_of_iter iter" spec
+    (elements_of_iter R.iter) (elements_of_iter C.iter);
 
   ()
 

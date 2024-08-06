@@ -54,4 +54,7 @@ end) = struct
   let cleanup _s =
     ()
 
+  let iter f t =
+    H.iter (fun x _ -> f x) t
+
 end
