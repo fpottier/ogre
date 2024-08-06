@@ -1,4 +1,4 @@
-module V = IntVector
+module V = Hector.Int
 
 (* A parent is a point, that is, an index into the vector. *)
 type parent = int
@@ -41,9 +41,8 @@ module[@inline] Make () = struct
 (* A union-find data structure is represented as a single flat vector,
    which maps a point (a valid index) to an info, that is, to either
    a parent or a rank. *)
-let uf =
-  let capacity = 128 in
-  V.make capacity
+let uf : V.vector =
+  V.create()
 
 (* A point is a valid index into the vector [uf]. *)
 type point = int
@@ -188,6 +187,6 @@ let union (x : point) (y : point) : point =
   end
 
 module Vector =
-  IntVector
+  V
 
 end

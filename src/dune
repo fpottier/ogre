@@ -2,6 +2,7 @@
 (library
   (name ogre)
   (public_name ogre)
+  (libraries hector)
 )
 
 ;; Warnings are enabled in development builds and disabled in release builds.

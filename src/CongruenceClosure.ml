@@ -1,3 +1,5 @@
+module Vector = Hector.Poly
+
 open Verbose
 
 (* This module offers an implementation of Downey, Sethi and Tarjan's

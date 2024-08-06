@@ -1,5 +1,3 @@
-open MonoVector
-
 (**This module offers a union-find data structure based on disjoint set
    forests, with path compression and linking by rank. The data structure
    is stored in a flat integer vector. *)
@@ -72,6 +70,6 @@ module Make () : sig
   val union : point -> point -> point
 
   (**The submodule [Vector] offers vectors that contain points. *)
-  module Vector : VECTOR with type element = point
+  module Vector : Hector.MONOVECTOR with type element = point
 
 end
