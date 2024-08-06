@@ -3,8 +3,7 @@
 (* The flag [debug] is automatically set to [true] in development builds (so,
    debugging code is present while testing) and to [false] in release builds. *)
 
-(* Most uses of [assert] are protected by [if debug], so they are erased in
-   release builds. *)
+(* Assertions are erased in release builds. *)
 
 let debug =
   not Profile.release
@@ -309,7 +308,7 @@ let rec search_absent (s : set) (x : value) (j : int) =
       (* [s.occupied] is unchanged. *)
   | Data y ->
       (* [x] is not in the set. *)
-      if debug then assert (not (equiv x y));
+      assert (not (equiv x y));
       (* Skip this slot and continue searching. *)
       search_absent s x (next s j)
 
@@ -359,10 +358,10 @@ let rec search_absent_no_updates (s : set) (x : value) (j : int) =
   match s.data.(j) with
   | Void
   | Tomb ->
-      if debug then assert (s.data.(j) <> Tomb);
+      assert (s.data.(j) <> Tomb);
       s.data.(j) <- Data x
   | Data y ->
-      if debug then assert (not (equiv x y));
+      assert (not (equiv x y));
       search_absent_no_updates s x (next s j)
 
 (* -------------------------------------------------------------------------- *)
@@ -374,7 +373,7 @@ let rec search_absent_no_updates (s : set) (x : value) (j : int) =
 (* The [factor] parameter is typically 1 or 2. It must be a power of two. *)
 
 let resize (s : set) (factor : int) =
-  if debug then assert (is_power_of_two factor);
+  assert (is_power_of_two factor);
   let old_data = s.data in
   let old_capacity = capacity s in
   let capacity = factor * old_capacity in
@@ -424,7 +423,7 @@ let[@inline] possibly_resize (s : set) =
     resize s 2;
   (* There must always remain at least one empty slot. Otherwise, searches
      would diverge. *)
-  if debug then assert (population s < capacity s)
+  assert (population s < capacity s)
 
 let add (s : set) (x : value) : bool =
   let was_added = search s x (start s x) in
