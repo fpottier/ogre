@@ -120,7 +120,7 @@ let check s =
     assert (0 <= s.occupied && s.occupied <= capacity);
     let pop, occ = ref 0, ref 0 in
     for k = 0 to capacity - 1 do
-      match s.data.(k) with
+      match Array.get s.data k with
       | Void   -> ()
       | Tomb   -> incr occ
       | Data _ -> incr occ; incr pop
@@ -188,7 +188,7 @@ let[@inline] next (s : set) (i : index) : index =
 (* The Boolean result indicates whether [x] was found. *)
 
 let rec mem (s : set) (x : value) (j : int) : bool =
-  match s.data.(j) with
+  match Array.get s.data j with
   | Void ->
       (* [x] is not in the set. *)
       false
@@ -204,7 +204,7 @@ let rec mem (s : set) (x : value) (j : int) : bool =
    and raises an exception if no element that is equivalent to [x] is found. *)
 
 let rec find (s : set) (x : value) (j : int) : value =
-  match s.data.(j) with
+  match Array.get s.data j with
   | Void ->
       (* [x] is not in the set. *)
       raise Not_found
@@ -227,7 +227,7 @@ let rec find (s : set) (x : value) (j : int) : value =
 (* The field [s.occupied] is not affected by a removal. *)
 
 let rec remove (s : set) (x : value) (j : int) : value =
-  match s.data.(j) with
+  match Array.get s.data j with
   | Void ->
       (* [x] is not in the set. *)
       raise Not_found
@@ -237,7 +237,7 @@ let rec remove (s : set) (x : value) (j : int) : value =
   | Data y ->
       if equiv x y then begin
         (* We have found an element [y] that is equivalent to [x]. Remove it. *)
-        s.data.(j) <- Tomb;
+        Array.set s.data j Tomb;
         s.population <- s.population - 1;
         (* [s.occupied] is unchanged. *)
         y
@@ -255,10 +255,10 @@ let rec remove (s : set) (x : value) (j : int) : value =
 (* The fields [s.population] and [s.occupied] are updated. *)
 
 let rec search (s : set) (x : value) (j : int) : bool =
-  match s.data.(j) with
+  match Array.get s.data j with
   | Void ->
       (* [x] is not in the set, and can be inserted here. *)
-      s.data.(j) <- Data x;
+      Array.set s.data j (Data x);
       s.population <- s.population + 1;
       s.occupied <- s.occupied + 1;
       true
@@ -271,7 +271,7 @@ let rec search (s : set) (x : value) (j : int) : bool =
       else begin
         (* [x] is not present beyond this tombstone, so it can be
            inserted here. *)
-        s.data.(j) <- Data x;
+        Array.set s.data j (Data x);
         s.population <- s.population + 1;
         (* [s.occupied] is unchanged. *)
         true
@@ -295,15 +295,15 @@ let rec search (s : set) (x : value) (j : int) : bool =
 (* The fields [s.population] and [s.occupied] are updated. *)
 
 let rec search_absent (s : set) (x : value) (j : int) =
-  match s.data.(j) with
+  match Array.get s.data j with
   | Void ->
-      s.data.(j) <- Data x;
+      Array.set s.data j (Data x);
       s.population <- s.population + 1;
       s.occupied <- s.occupied + 1
   | Tomb ->
       (* Because [x] is not in the set, it can be safely inserted here,
          by overwriting this tombstone. *)
-      s.data.(j) <- Data x;
+      Array.set s.data j (Data x);
       s.population <- s.population + 1
       (* [s.occupied] is unchanged. *)
   | Data y ->
@@ -319,10 +319,10 @@ let rec search_absent (s : set) (x : value) (j : int) =
    an exception. It is a combination of [find] and [search]. *)
 
 let rec find_else_add (s : set) (x : value) (j : int) : value =
-  match s.data.(j) with
+  match Array.get s.data j with
   | Void ->
       (* [x] is not in the set. Insert it, then raise an exception. *)
-      s.data.(j) <- Data x;
+      Array.set s.data j (Data x);
       s.population <- s.population + 1;
       s.occupied <- s.occupied + 1;
       raise Not_found
@@ -333,7 +333,7 @@ let rec find_else_add (s : set) (x : value) (j : int) : value =
         find s x (next s j)
       with Not_found as e ->
         (* [x] is not present, so it can be inserted here. *)
-        s.data.(j) <- Data x;
+        Array.set s.data j (Data x);
         s.population <- s.population + 1;
         (* [s.occupied] is unchanged. *)
         (* Raise [Not_found] again. *)
@@ -355,11 +355,11 @@ let rec find_else_add (s : set) (x : value) (j : int) : value =
 (* [x] is always inserted. No Boolean result is returned. *)
 
 let rec search_absent_no_updates (s : set) (x : value) (j : int) =
-  match s.data.(j) with
+  match Array.get s.data j with
   | Void
   | Tomb ->
-      assert (s.data.(j) <> Tomb);
-      s.data.(j) <- Data x
+      assert (Array.get s.data j <> Tomb);
+      Array.set s.data j (Data x)
   | Data y ->
       assert (not (equiv x y));
       search_absent_no_updates s x (next s j)
@@ -387,7 +387,7 @@ let resize (s : set) (factor : int) =
      and [occupied] fields need not be updated. Thus, [search_no_pop_no_occ]
      is used. *)
   for k = 0 to old_capacity - 1 do
-    match old_data.(k) with
+    match Array.get old_data k with
     | Void
     | Tomb ->
         ()
