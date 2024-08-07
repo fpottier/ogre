@@ -9,9 +9,12 @@ module V = struct
   let equal x y = Int.equal (normalize x) (normalize y)
   let hash x = Hashtbl.hash (normalize x)
 end
+(* We use -1 and -2 as sentinels. Our generators must be careful not
+   to produce these values. *)
+module S = struct let void = (-1) let tomb = (-2) end
 
 module R = Reference.Make(V)
-module C = Ogre.FlatHashSet.Make(V)
+module C = Ogre.FlatHashSet.Make(V)(S)
 
 (* -------------------------------------------------------------------------- *)
 
@@ -23,7 +26,7 @@ let check _model =
 let set =
   declare_abstract_type ~check ()
 
-(* We draw random integer keys. *)
+(* We draw random non-sentinel integer keys. *)
 
 let value =
   semi_open_interval 0 32

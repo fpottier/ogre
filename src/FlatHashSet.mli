@@ -4,11 +4,19 @@
    with a hash function [hash] and with an equivalence test [equal]. (Yes,
    the {i equivalence} function is conventionally named [equal].) The hash
    function must respect this equivalence: that is, [equiv x y] implies
-   [hash x = hash y]. *)
+   [hash x = hash y].
+
+   Furthermore, the user must provide two special sentinel values, [void]
+   and [tomb]. These values must be distinct: [void != tomb] must hold.
+   Furthermore, whenever the user inserts or looks up a value [x] in the
+   set, [x] must not be a sentinel: [x != void && x != tomb] must hold. *)
 module Make (V : sig
   type t
   val hash  : t -> int
   val equal : t -> t -> bool
+end) (_ : sig
+  val void : V.t
+  val tomb : V.t
 end) : sig
 
   (**The type of the values contained in a set. *)

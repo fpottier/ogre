@@ -17,8 +17,12 @@ module[@inline] Make (V : sig
   type t
   val hash  : t -> int
   val equal : t -> t -> bool
+end) (S : sig
+  val void : V.t
+  val tomb : V.t
 end) = struct
 open V
+open S
 
 type value =
   V.t
@@ -33,28 +37,46 @@ let equiv =
 
 (* In the main [data] array, the content of each slot can be:
 
-   + [Void],   an empty slot;
-   + [Tomb],   a slot that was once occupied, but is now empty; or
-   + [Data x], a slot that currently contains the value [x]. *)
+   + [void],   an empty slot;
+   + [tomb],   a slot that was once occupied, but is now empty; or
+   + [x],      a slot that currently contains the value [x]. *)
 
-(* The difference between [Void] and [Tomb] is that [Void] stops a search,
-   whereas [Tomb] does not. In other words, when searching linearly for an
+(* The difference between [void] and [tomb] is that [void] stops a search,
+   whereas [tomb] does not. In other words, when searching linearly for an
    element [x], if an empty slot is encountered, then the search stops, as
    the data structure's invariant guarantees that [x] cannot appear beyond
    this empty slot; whereas if a tombstone is encountered, then the search
    continues, as [x] could appear beyond this tombstone. *)
 
+(* Instead of using an algebraic data type, as follows:
+
+     type content =
+       | Void
+       | Tomb
+       | Data of value
+
+   we represent [void] and [tomb] as two sentinel values, that is, two
+   special values that the user is not allowed to insert into the set.
+   This allows us to allocate fewer memory blocks and to use just an
+   array of elements.
+
+   We assume that a sentinel can be recognized using [==]. *)
+
 type content =
-  | Void
-  | Tomb
-  | Data of value
+  value
+
+let[@inline] is_sentinel (c : content) =
+  c == void || c == tomb
+
+let[@inline] is_not_sentinel (c : content) =
+  not (is_sentinel c)
 
 (* A hash set is represented as follows. *)
 
 type set = {
-  (* The number of [Data _] elements in the [data] array. *)
+  (* The number of data elements in the [data] array. *)
   mutable population : int;
-  (* The number of [Data _] and [Tomb] elements in the [data] array. *)
+  (* The number of data and [tomb] elements in the [data] array. *)
   mutable occupied   : int;
   (* The capacity of the [data] array, minus one. *)
   mutable mask       : int;
@@ -121,10 +143,13 @@ let check s =
     assert (0 <= s.occupied && s.occupied <= capacity);
     let pop, occ = ref 0, ref 0 in
     for k = 0 to capacity - 1 do
-      match Array.get s.data k with
-      | Void   -> ()
-      | Tomb   -> incr occ
-      | Data _ -> incr occ; incr pop
+      let content = Array.get s.data k in
+      if content == void then
+        ()
+      else if content == tomb then
+        incr occ
+      else
+        (incr occ; incr pop)
     done;
     assert (s.population = !pop);
     assert (s.occupied = !occ)
@@ -135,12 +160,12 @@ let check s =
 (* Two parameters: initial capacity and maximal occupancy. *)
 
 (* To ensure that the linear search terminates, one must guarantee that there
-   is always at least one [Void] slot in the [data] array. This property must
+   is always at least one [void] slot in the [data] array. This property must
    hold also after an insertion, as the question "should we resize?" is asked
    after each insertion (as opposed to before each insertion).
 
    Thus, we must guarantee that, before an insertion, there exist at least two
-   [Void] slots. To guarantee this, it is sufficient to initially enforce
+   [void] slots. To guarantee this, it is sufficient to initially enforce
    [max_occupancy + 2/initial_capacity <= 1].
    Thereafter, the capacity of the [data] array can only grow, so
    [max_occupancy + 2/capacity <= 1]
@@ -203,33 +228,37 @@ let[@inline] next (s : set) (i : index) : index =
 (* The Boolean result indicates whether [x] was found. *)
 
 let rec mem (s : set) (x : value) (j : int) : bool =
-  match Array.get s.data j with
-  | Void ->
-      (* [x] is not in the set. *)
-      false
-  | Tomb ->
-      (* [x] might be in the set beyond this tombstone. *)
-      mem s x (next s j)
-  | Data y ->
-      (* If [x] and [y] are equivalent, then we have succeeded;
-         otherwise, skip this slot and continue searching. *)
-      equiv x y || mem s x (next s j)
+  assert (is_not_sentinel x);
+  let c = Array.get s.data j in
+  if c == void then
+    (* [x] is not in the set. *)
+    false
+  else if c == tomb then
+    (* [x] might be in the set beyond this tombstone. *)
+    mem s x (next s j)
+  else
+    let y = c in
+    (* If [x] and [y] are equivalent, then we have succeeded;
+       otherwise, skip this slot and continue searching. *)
+    equiv x y || mem s x (next s j)
 
 (* [find] is analogous to [mem], but returns the element [y] that is found,
    and raises an exception if no element that is equivalent to [x] is found. *)
 
 let rec find (s : set) (x : value) (j : int) : value =
-  match Array.get s.data j with
-  | Void ->
-      (* [x] is not in the set. *)
-      raise Not_found
-  | Tomb ->
-      (* [x] might be in the set beyond this tombstone. *)
-      find s x (next s j)
-  | Data y ->
-      (* If [x] and [y] are equivalent, then we have found [y];
-         otherwise, skip this slot and continue searching. *)
-      if equiv x y then y else find s x (next s j)
+  assert (is_not_sentinel x);
+  let c = Array.get s.data j in
+  if c == void then
+    (* [x] is not in the set. *)
+    raise Not_found
+  else if c == tomb then
+    (* [x] might be in the set beyond this tombstone. *)
+    find s x (next s j)
+  else
+    let y = c in
+    (* If [x] and [y] are equivalent, then we have found [y];
+       otherwise, skip this slot and continue searching. *)
+    if equiv x y then y else find s x (next s j)
 
 (* -------------------------------------------------------------------------- *)
 
@@ -242,24 +271,26 @@ let rec find (s : set) (x : value) (j : int) : value =
 (* The field [s.occupied] is not affected by a removal. *)
 
 let rec remove (s : set) (x : value) (j : int) : value =
-  match Array.get s.data j with
-  | Void ->
-      (* [x] is not in the set. *)
-      raise Not_found
-  | Tomb ->
-      (* [x] might be in the set beyond this tombstone. *)
+  assert (is_not_sentinel x);
+  let c = Array.get s.data j in
+  if c == void then
+    (* [x] is not in the set. *)
+    raise Not_found
+  else if c == tomb then
+    (* [x] might be in the set beyond this tombstone. *)
+    remove s x (next s j)
+  else
+    let y = c in
+    if equiv x y then begin
+      (* We have found an element [y] that is equivalent to [x]. Remove it. *)
+      Array.set s.data j tomb;
+      s.population <- s.population - 1;
+      (* [s.occupied] is unchanged. *)
+      y
+    end
+    else
+      (* Skip this slot and continue searching. *)
       remove s x (next s j)
-  | Data y ->
-      if equiv x y then begin
-        (* We have found an element [y] that is equivalent to [x]. Remove it. *)
-        Array.set s.data j Tomb;
-        s.population <- s.population - 1;
-        (* [s.occupied] is unchanged. *)
-        y
-      end
-      else
-        (* Skip this slot and continue searching. *)
-        remove s x (next s j)
 
 (* -------------------------------------------------------------------------- *)
 
@@ -270,36 +301,41 @@ let rec remove (s : set) (x : value) (j : int) : value =
 (* The fields [s.population] and [s.occupied] are updated. *)
 
 let rec search (s : set) (x : value) (j : int) : bool =
-  match Array.get s.data j with
-  | Void ->
-      (* [x] is not in the set, and can be inserted here. *)
-      Array.set s.data j (Data x);
+  assert (is_not_sentinel x);
+  let c = Array.get s.data j in
+  if c == void then begin
+    (* [x] is not in the set, and can be inserted here. *)
+    Array.set s.data j x;
+    s.population <- s.population + 1;
+    s.occupied <- s.occupied + 1;
+    true
+  end
+  else if c == tomb then begin
+    (* [x] might be in the set, somewhere beyond this tombstone. *)
+    if mem s x (next s j) then
+      (* Indeed, it is. There is nothing to do. *)
+      (* TODO we could swap this tombstone with the slot where [x] was found *)
+      false
+    else begin
+      (* [x] is not present beyond this tombstone, so it can be
+         inserted here. *)
+      Array.set s.data j x;
       s.population <- s.population + 1;
-      s.occupied <- s.occupied + 1;
+      (* [s.occupied] is unchanged. *)
       true
-  | Tomb ->
-      (* [x] might be in the set, somewhere beyond this tombstone. *)
-      if mem s x (next s j) then
-        (* Indeed, it is. There is nothing to do. *)
-        (* TODO we could swap this tombstone with the slot where [x] was found *)
-        false
-      else begin
-        (* [x] is not present beyond this tombstone, so it can be
-           inserted here. *)
-        Array.set s.data j (Data x);
-        s.population <- s.population + 1;
-        (* [s.occupied] is unchanged. *)
-        true
-      end
-  | Data y ->
-      if equiv x y then
-        (* We have found [x]. It is already present in the set. *)
-        false
-      else
-        (* Skip this slot and continue searching. *)
-        (* TODO we could also insert [x] here and displace [y],
-           but it is not clear whether that would be more efficient. *)
-        search s x (next s j)
+    end
+  end
+  else begin
+    let y = c in
+    if equiv x y then
+      (* We have found [x]. It is already present in the set. *)
+      false
+    else
+      (* Skip this slot and continue searching. *)
+      (* TODO we could also insert [x] here and displace [y],
+         but it is not clear whether that would be more efficient. *)
+      search s x (next s j)
+  end
 
 (* -------------------------------------------------------------------------- *)
 
@@ -310,22 +346,27 @@ let rec search (s : set) (x : value) (j : int) : bool =
 (* The fields [s.population] and [s.occupied] are updated. *)
 
 let rec search_absent (s : set) (x : value) (j : int) =
-  match Array.get s.data j with
-  | Void ->
-      Array.set s.data j (Data x);
-      s.population <- s.population + 1;
-      s.occupied <- s.occupied + 1
-  | Tomb ->
-      (* Because [x] is not in the set, it can be safely inserted here,
-         by overwriting this tombstone. *)
-      Array.set s.data j (Data x);
-      s.population <- s.population + 1
-      (* [s.occupied] is unchanged. *)
-  | Data y ->
-      (* [x] is not in the set. *)
-      assert (not (equiv x y));
-      (* Skip this slot and continue searching. *)
-      search_absent s x (next s j)
+  assert (is_not_sentinel x);
+  let c = Array.get s.data j in
+  if c == void then begin
+    Array.set s.data j x;
+    s.population <- s.population + 1;
+    s.occupied <- s.occupied + 1
+  end
+  else if c == tomb then begin
+    (* Because [x] is not in the set, it can be safely inserted here,
+       by overwriting this tombstone. *)
+    Array.set s.data j x;
+    s.population <- s.population + 1
+    (* [s.occupied] is unchanged. *)
+  end
+  else begin
+    let y = c in
+    (* [x] is not in the set. *)
+    assert (not (equiv x y));
+    (* Skip this slot and continue searching. *)
+    search_absent s x (next s j)
+  end
 
 (* -------------------------------------------------------------------------- *)
 
@@ -334,30 +375,34 @@ let rec search_absent (s : set) (x : value) (j : int) =
    an exception. It is a combination of [find] and [search]. *)
 
 let rec find_else_add (s : set) (x : value) (j : int) : value =
-  match Array.get s.data j with
-  | Void ->
-      (* [x] is not in the set. Insert it, then raise an exception. *)
-      Array.set s.data j (Data x);
+  assert (is_not_sentinel x);
+  let c = Array.get s.data j in
+  if c == void then begin
+    (* [x] is not in the set. Insert it, then raise an exception. *)
+    Array.set s.data j x;
+    s.population <- s.population + 1;
+    s.occupied <- s.occupied + 1;
+    raise Not_found
+  end
+  else if c == tomb then begin
+    (* [x] might be in the set beyond this tombstone. *)
+    try
+      (* If it is present, return the element [y] that was found. *)
+      find s x (next s j)
+    with Not_found as e ->
+      (* [x] is not present, so it can be inserted here. *)
+      Array.set s.data j x;
       s.population <- s.population + 1;
-      s.occupied <- s.occupied + 1;
-      raise Not_found
-  | Tomb ->
-      (* [x] might be in the set beyond this tombstone. *)
-      begin try
-        (* If it is present, return the element [y] that was found. *)
-        find s x (next s j)
-      with Not_found as e ->
-        (* [x] is not present, so it can be inserted here. *)
-        Array.set s.data j (Data x);
-        s.population <- s.population + 1;
-        (* [s.occupied] is unchanged. *)
-        (* Raise [Not_found] again. *)
-        raise e
-      end
-  | Data y ->
-      (* If [x] and [y] are equivalent, then we have found [y];
-         otherwise, skip this slot and continue searching. *)
-      if equiv x y then y else find_else_add s x (next s j)
+      (* [s.occupied] is unchanged. *)
+      (* Raise [Not_found] again. *)
+      raise e
+  end
+  else begin
+    let y = c in
+    (* If [x] and [y] are equivalent, then we have found [y];
+       otherwise, skip this slot and continue searching. *)
+    if equiv x y then y else find_else_add s x (next s j)
+  end
 
 (* -------------------------------------------------------------------------- *)
 
@@ -370,14 +415,15 @@ let rec find_else_add (s : set) (x : value) (j : int) : value =
 (* [x] is always inserted. No Boolean result is returned. *)
 
 let rec search_absent_no_updates (s : set) (x : value) (j : int) =
-  match Array.get s.data j with
-  | Void
-  | Tomb ->
-      assert (Array.get s.data j <> Tomb);
-      Array.set s.data j (Data x)
-  | Data y ->
-      assert (not (equiv x y));
-      search_absent_no_updates s x (next s j)
+  assert (is_not_sentinel x);
+  let c = Array.get s.data j in
+  assert (c != tomb);
+  if c == void then
+    Array.set s.data j x
+  else
+    let y = c in
+    assert (not (equiv x y));
+    search_absent_no_updates s x (next s j)
 
 (* -------------------------------------------------------------------------- *)
 
@@ -393,7 +439,7 @@ let resize (s : set) (factor : int) =
   let old_capacity = capacity s in
   let capacity = factor * old_capacity in
   s.mask <- capacity - 1;
-  s.data <- Array.make capacity Void;
+  s.data <- Array.make capacity void;
   (* At this point, [s] is a valid empty set, except for the [population]
      and [occupied] fields. *)
   (* Every element of the old data array must now be inserted into [s]. Each
@@ -402,12 +448,10 @@ let resize (s : set) (factor : int) =
      and [occupied] fields need not be updated. Thus, [search_no_pop_no_occ]
      is used. *)
   for k = 0 to old_capacity - 1 do
-    match Array.get old_data k with
-    | Void
-    | Tomb ->
-        ()
-    | Data x ->
-        search_absent_no_updates s x (start s x)
+    let c = Array.get old_data k in
+    if is_not_sentinel c then
+      let x = c in
+      search_absent_no_updates s x (start s x)
   done;
   (* The population is unchanged. There are no tombstones any more,
      so [s.occupied] now coincides with [s.population]. *)
@@ -422,13 +466,21 @@ let create () =
   let population = 0
   and occupied = 0
   and mask = capacity - 1
-  and data = Array.make capacity Void in
+  and data = Array.make capacity void in
   { population; occupied; mask; data }
 
+let[@inline] validate (x : value) =
+  assert (is_not_sentinel x)
+    (* We use an assertion that is erased in release mode.
+       If we wanted this module to be more defensive, we
+       could keep a defensive test in release mode. *)
+
 let[@inline] mem (s : set) (x : value) : bool =
+  validate x;
   mem s x (start s x)
 
 let[@inline] find (s : set) (x : value) : value =
+  validate x;
   find s x (start s x)
 
 let[@inline] possibly_resize (s : set) =
@@ -441,15 +493,18 @@ let[@inline] possibly_resize (s : set) =
   assert (population s < capacity s)
 
 let add (s : set) (x : value) : bool =
+  validate x;
   let was_added = search s x (start s x) in
   if was_added then possibly_resize s;
   was_added
 
 let add_absent (s : set) (x : value) =
+  validate x;
   search_absent s x (start s x);
   possibly_resize s
 
 let find_else_add (s : set) (x : value) =
+  validate x;
   try
     find_else_add s x (start s x)
   with Not_found as e ->
@@ -457,6 +512,7 @@ let find_else_add (s : set) (x : value) =
     raise e
 
 let[@inline] remove (s : set) (x : value) : value =
+  validate x;
   remove s x (start s x)
 
 let[@inline] cleanup (s : set) =
@@ -467,12 +523,10 @@ let[@inline] cleanup (s : set) =
 
 let iter f (s : set) =
   for i = 0 to Array.length s.data - 1 do
-    match Array.get s.data i with
-    | Void
-    | Tomb ->
-        ()
-    | Data x ->
-        f x
+    let c = Array.get s.data i in
+    if is_not_sentinel c then
+      let x = c in
+      f x
   done
 
 let show show (s : set) =
