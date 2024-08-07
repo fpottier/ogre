@@ -48,12 +48,28 @@ pin:
 unpin:
 	@ opam pin remove $(THIS) --yes
 
-ASSEMBLY=$(shell find . -name "*CongruenceClosure.s")
+# [make assembly] helps inspect the generated assembly code.
+
+# It is recommended to use flambda and to look at an assembly file
+# for a complete program (for instance, a benchmark), as opposed to
+# a single module, as flambda will produce better code. For instance,
+# it will inline functors if they are marked [@inline].
+
+ASSEMBLY="./_build/default/benchmark/FlatHashSet/.main.eobjs/native/dune__exe__Main.s"
 .PHONY: assembly
 assembly:
 	@ dune clean && dune build --profile=release
-	@ echo Opening $(ASSEMBLY)...
-	@ open -a /Applications/Emacs.app/ $(ASSEMBLY)
+	@ echo Opening a simplified version of $(ASSEMBLY)...
+	@ cat $(ASSEMBLY) \
+	| grep -vw "\.loc" \
+	| grep -vw "\.long" \
+	| grep -vw "\.short" \
+	| grep -vw "\.asciz" \
+	| grep -vw "\.globl" \
+	| grep -vw "\.quad" \
+	| gsed "s/L[[:digit:]]\+/L/g" \
+	> simplified.s
+	@ open -a /Applications/Emacs.app/ simplified.s
 
 # ------------------------------------------------------------------------------
 
