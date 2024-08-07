@@ -150,13 +150,26 @@ let check s =
 let initial_capacity =
   if debug then 8 else 256
 
+(* To avoid floating-point computations, we express [max_occupancy] as an
+   integer value, in percent. *)
+
+let max_occupancy_percent =
+  if debug then 75 else 95 (* TODO adjust these values *)
+
 let max_occupancy =
-  if debug then 0.75 else 0.95 (* TODO adjust *)
+  float max_occupancy_percent /. 100.0
 
 let () =
   if not (max_occupancy +. 2.0 /. float initial_capacity <= 1.0) then
     assert false
     (* This assertion is kept in [release] mode. *)
+
+let[@inline] crowded s =
+  (* The test is performed using integer arithmetic, *)
+  let result = 100 * s.occupied > max_occupancy_percent * capacity s in
+  (* but is equivalent to a test expressed in floating-point arithmetic: *)
+  assert (result = (occupancy s > max_occupancy));
+  result
 
 (* -------------------------------------------------------------------------- *)
 
@@ -420,7 +433,7 @@ let[@inline] find (s : set) (x : value) : value =
 let[@inline] possibly_resize (s : set) =
   (* If the maximum occupancy is now exceeded, then the capacity of the [data]
      array must be increased. (It is doubled.) *)
-  if occupancy s > max_occupancy then
+  if crowded s then
     resize s 2;
   (* There must always remain at least one empty slot. Otherwise, searches
      would diverge. *)
