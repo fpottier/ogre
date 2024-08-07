@@ -1,26 +1,9 @@
 (**This module implements a hash set as a flat array, using linear probing. *)
 
-(**The values that the user wishes to store in the set must be equipped
-   with a hash function [hash] and with an equivalence test [equal]. (Yes,
-   the {i equivalence} function is conventionally named [equal].) The hash
-   function must respect this equivalence: that is, [equiv x y] implies
-   [hash x = hash y].
-
-   Furthermore, the user must provide two special sentinel values, [void]
-   and [tomb]. These values must be distinct: [void != tomb] must hold.
-   Furthermore, whenever the user inserts or looks up a value [x] in the
-   set, [x] must not be a sentinel: [x != void && x != tomb] must hold. *)
-module Make (V : sig
-  type t
-  val hash  : t -> int
-  val equal : t -> t -> bool
-end) (_ : sig
-  val void : V.t
-  val tomb : V.t
-end) : sig
+module type S = sig
 
   (**The type of the values contained in a set. *)
-  type value = V.t
+  type value
 
   (**The type of sets. A set always contains at most one value of each
      equivalence class: that is, [mem s x] and [mem s y] and [equiv x y]
@@ -92,3 +75,22 @@ end) : sig
   val check : set -> unit
 
 end
+
+(**The values that the user wishes to store in the set must be equipped
+   with a hash function [hash] and with an equivalence test [equal]. (Yes,
+   the {i equivalence} function is conventionally named [equal].) The hash
+   function must respect this equivalence: that is, [equiv x y] implies
+   [hash x = hash y].
+
+   Furthermore, the user must provide two special sentinel values, [void]
+   and [tomb]. These values must be distinct: [void != tomb] must hold.
+   Furthermore, whenever the user inserts or looks up a value [x] in the
+   set, [x] must not be a sentinel: [x != void && x != tomb] must hold. *)
+module Make (V : sig
+  type t
+  val hash  : t -> int
+  val equal : t -> t -> bool
+end) (_ : sig
+  val void : V.t
+  val tomb : V.t
+end) : S with type value = V.t
