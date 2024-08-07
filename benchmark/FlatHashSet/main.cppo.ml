@@ -19,9 +19,9 @@ end
 
 (* We use -1 and -2 as sentinels. Our generators must be careful not
    to produce these values. *)
-module S = struct let void = (-1) let tomb = (-2) end
+module S = struct type t = int let void = (-1) let tomb = (-2) end
 
-module O = Ogre.FlatHashSet.Make(Int)(S)
+module O = Ogre.FlatHashSet.Make(S)(Int)
 
 module H = struct
   open Hashtbl.Make(Int)

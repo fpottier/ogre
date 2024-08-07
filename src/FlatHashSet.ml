@@ -89,14 +89,18 @@ let debug =
 (* The values that the user wishes to store in the set must be equipped with
    a hash function and with an equivalence test. *)
 
-module[@inline] Make (V : sig
+module[@inline] Make
+(S : sig
   type t
+  val void : t
+  val tomb : t
+end)
+(V : sig
+  type t = S.t
   val hash  : t -> int
   val equal : t -> t -> bool
-end) (S : sig
-  val void : V.t
-  val tomb : V.t
-end) = struct
+end)
+= struct
 open V
 open S
 

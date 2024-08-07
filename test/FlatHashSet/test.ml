@@ -11,10 +11,10 @@ module V = struct
 end
 (* We use -1 and -2 as sentinels. Our generators must be careful not
    to produce these values. *)
-module S = struct let void = (-1) let tomb = (-2) end
+module S = struct type t = int let void = (-1) let tomb = (-2) end
 
 module R = Reference.Make(V)
-module C = Ogre.FlatHashSet.Make(V)(S)
+module C = Ogre.FlatHashSet.Make(S)(V)
 
 (* -------------------------------------------------------------------------- *)
 

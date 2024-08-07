@@ -86,11 +86,15 @@ end
    and [tomb]. These values must be distinct: [void != tomb] must hold.
    Furthermore, whenever the user inserts or looks up a value [x] in the
    set, [x] must not be a sentinel: [x != void && x != tomb] must hold. *)
-module Make (V : sig
+module Make
+(S : sig
   type t
+  val void : t
+  val tomb : t
+end)
+(V : sig
+  type t = S.t
   val hash  : t -> int
   val equal : t -> t -> bool
-end) (_ : sig
-  val void : V.t
-  val tomb : V.t
-end) : S with type value = V.t
+end)
+: S with type value = V.t
