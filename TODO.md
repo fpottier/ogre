@@ -14,6 +14,8 @@
 
 * Use `unsafe_get` and `unsafe_set`.
 
+* Avoid repeatedly fetching `s.data`, `s.mask`, etc.
+
 * Determine whether it is worthwhile to get rid of the two sentinels,
   so as to avoid allocation in the `Data` case.
 
