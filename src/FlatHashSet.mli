@@ -78,7 +78,8 @@ end) : sig
      capacity and occupancy of the set [s]. *)
   val statistics : set -> string
 
-  (**In debug builds, [check s] checks that the set's internal invariant
+  (**/**)
+  (* In debug builds, [check s] checks that the set's internal invariant
      holds. In release builds, [check s] has no effect. *)
   val check : set -> unit
 
