@@ -1,5 +1,9 @@
 (**This module implements a hash set as a flat array, using linear probing. *)
 
+(* For maximum performance, it is important to compile this code using
+   flambda. The mainstream OCaml compiler does not inline functors and
+   produces code that is about twice slower. *)
+
 module type S = sig
 
   (**The type of the values contained in a set. *)
@@ -76,16 +80,20 @@ module type S = sig
 
 end
 
-(**The values that the user wishes to store in the set must be equipped
-   with a hash function [hash] and with an equivalence test [equal]. (Yes,
-   the {i equivalence} function is conventionally named [equal].) The hash
-   function must respect this equivalence: that is, [equiv x y] implies
-   [hash x = hash y].
+(**The functor [Make] takes three parameters: [A], [S], [V].
 
-   Furthermore, the user must provide two special sentinel values, [void]
-   and [tomb]. These values must be distinct: [void != tomb] must hold.
-   Furthermore, whenever the user inserts or looks up a value [x] in the
-   set, [x] must not be a sentinel: [x != void && x != tomb] must hold. *)
+   The parameter [A] is a minimal implementation of arrays of values. Only
+   [make], [length], [unsafe_get], and [unsafe_set] are needed.
+
+   The parameter [S] provides two sentinel values, [void] and [tomb]. These
+   values must be distinct: [void != tomb] must hold. Furthermore, whenever
+   the user inserts or looks up a value [x] in the set, [x] must not be a
+   sentinel: [x != void && x != tomb] must hold.
+
+   The parameter [V] provides a hash function [hash] and an equivalence test
+   [equal]. (Yes, the {i equivalence} function is conventionally named
+   [equal].) The hash function must respect this equivalence: that is,
+   [equiv x y] must imply [hash x = hash y]. *)
 module Make
 (A : sig
   type element
