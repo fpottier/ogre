@@ -10,9 +10,7 @@
 
 ## FlatHashSet
 
-* Set up a benchmark. Compare with `Hashtbl`.
-
-* Specialize the code for specific values of `tomb` and `void`.
+* Benchmark more operations.
 
 * Avoid repeatedly fetching `s.data`, `s.mask`, etc.
 
