@@ -4,12 +4,17 @@
 all:
 	@ dune build --profile release
 
-# [make all] runs this benchmark.
+# [make bench] runs the benchmarks.
 
 # Using --profile release ensures that debug assertions are turned off.
 
-.PHONY: test
-test:
-	@ dune exec --profile release \
-	    --display=quiet --no-print-directory \
-	     ./main.exe
+MAIN := \
+  dune exec --profile release \
+  --display=quiet --no-print-directory \
+  ./main.exe -- \
+
+.PHONY: bench
+bench:
+	@ mkdir -p log
+	@ echo
+	@ $(MAIN) --add 10000 2>&1 | tee log/add.log

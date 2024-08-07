@@ -1,97 +1,125 @@
 open Printf
 
+module B = Common.Benchmark
+let run benchmarks =
+  List.iter B.drive_and_display benchmarks
+
+let quota =
+  "5.0s"
+
+(* -------------------------------------------------------------------------- *)
+
+(* The implementations that we wish to benchmark. *)
+
 module Int = struct
   type t = int
   let equal = Int.equal
   let hash = Hashtbl.hash (* in OCaml 5.1, [Int.hash] could be preferred *)
 end
-module B = Common.Benchmark
+
 module O = Ogre.FlatHashSet.Make(Int)
-module H = Hashtbl.Make(Int)
 
-let n = 1000000
+module H = struct
+  open Hashtbl.Make(Int)
+  let create () = create 128
+  let add s x = add s x ()
+end
 
-let u = 100000000
+(* -------------------------------------------------------------------------- *)
 
-let xs =
-  Array.init n (fun _i -> Random.int u)
+(* Each benchmark is defined as a macro (not a higher-order function)
+   because we want to benchmark realistic client code, where calls to
+   library functions are inlined (when possible). *)
 
-let flat_random_insertions =
-  let name =
-    sprintf "Inserting %d values drawn from a universe of size %d (FlatHashSet)"
-      n u
-  and quota =
-    if n <= 1000000 then "1.0s" else "10.0s"
-  and basis =
-    n
-  and run () () =
-    let s = O.create () in
-    for i = 0 to n-1 do
-      let x = xs.(i) in
-      ignore (O.add s x)
-    done
-  in
-  B.benchmark ~name ~quota ~basis ~run
+(* -------------------------------------------------------------------------- *)
 
-let htbl_random_insertions =
-  let name =
-    sprintf "Inserting %d values drawn from a universe of size %d (Hashtbl)"
-      n u
-  and quota =
-    if n <= 1000000 then "5.0s" else "10.0s"
-  and basis =
-    n
-  and run () () =
-    let s = H.create 128 in
-    for i = 0 to n-1 do
-      let x = xs.(i) in
-      H.add s x ()
-    done
-  in
-  B.benchmark ~name ~quota ~basis ~run
+(* Fix a universe size. *)
 
-let flat_sequential_insertions =
-  let name =
-    sprintf "Inserting %d consecutive values (FlatHashSet)"
-      n
-  and quota =
-    if n <= 1000000 then "1.0s" else "10.0s"
-  and basis =
-    n
-  and run () () =
-    let s = O.create () in
-    for i = 0 to n-1 do
-      let x = i in
-      ignore (O.add s x)
-    done
-  in
-  B.benchmark ~name ~quota ~basis ~run
+let u = 100_000_000
 
-let htbl_sequential_insertions =
-  let name =
-    sprintf "Inserting %d consecutive values (Hashtbl)"
-      n
-  and quota =
-    if n <= 1000000 then "5.0s" else "10.0s"
-  and basis =
-    n
-  and run () () =
-    let s = H.create 128 in
-    for i = 0 to n-1 do
-      let x = i in
-      H.add s x ()
-    done
-  in
-  B.benchmark ~name ~quota ~basis ~run
+(* -------------------------------------------------------------------------- *)
+
+(* Sequential insertions. *)
+
+#define SEQADD(n, candidate, create, add) \
+( \
+  let basis = n \
+  and name = sprintf "add (consecutive data, n = %d) (%s)" n candidate \
+  and run () () = \
+    let s = create () in \
+    for i = 0 to n-1 do \
+      let x = i in \
+      ignore (add s x) \
+    done \
+  in \
+  B.benchmark ~name ~quota ~basis ~run \
+)
+
+(* -------------------------------------------------------------------------- *)
+
+(* Random insertions. *)
+
+(* We make sure that all benchmarks use the same random data. *)
+
+let data =
+  ref [||]
+
+let () =
+  Random.init 42
+
+let get_data n u =
+  if Array.length !data <> n then
+    data := Array.init n (fun _i -> Random.int u);
+  !data
+
+#define RANDADD(n, u, candidate, create, add) \
+( \
+  let basis = n \
+  and name = sprintf "add (random data, n = %d, u = %d) (%s)" n u candidate \
+  and run () () = \
+    let s = create () in \
+    let data = get_data n u in \
+    for i = 0 to n-1 do \
+      let x = data.(i) in \
+      ignore (add s x) \
+    done \
+  in \
+  B.benchmark ~name ~quota ~basis ~run \
+)
+
+let adds n =
+  [
+    SEQADD(n, "Hashtbl", H.create, H.add);
+    SEQADD(n, "FlatHashSet", O.create, O.add);
+    RANDADD(n, u, "Hashtbl", H.create, H.add);
+    RANDADD(n, u, "FlatHashSet", O.create, O.add);
+  ]
+
+(* -------------------------------------------------------------------------- *)
+
+(* Read the command line. *)
+
+let add =
+  ref 0
+
+let () =
+  Arg.parse [
+    "--add", Arg.Set_int add, " <n> Benchmark add";
+  ] (fun _ -> ()) "Invalid usage"
+
+let add =
+  !add
+
+let possibly n (benchmarks : int -> B.benchmark list) =
+  if n > 0 then run (benchmarks n)
+
+(* -------------------------------------------------------------------------- *)
+
+(* Main. *)
 
 let () =
   assert (Ogre.Profile.release)
 
 let () =
-  [
-    flat_random_insertions;
-    htbl_random_insertions;
-    flat_sequential_insertions;
-    htbl_sequential_insertions;
-  ]
-  |> List.iter B.drive_and_display
+  possibly add adds;
+  ()
