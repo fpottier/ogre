@@ -21,7 +21,7 @@ end
    to produce these values. *)
 module S = struct type t = int let void = (-1) let tomb = (-2) end
 
-module O = Ogre.FlatHashSet.Make(S)(Int)
+module O = Ogre.FlatHashSet.Make(Hector.IntArray)(S)(Int)
 
 module H = struct
   open Hashtbl.Make(Int)

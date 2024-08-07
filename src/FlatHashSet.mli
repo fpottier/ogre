@@ -87,8 +87,16 @@ end
    Furthermore, whenever the user inserts or looks up a value [x] in the
    set, [x] must not be a sentinel: [x != void && x != tomb] must hold. *)
 module Make
+(A : sig
+  type element
+  type t = element array
+  val make : int -> element -> t
+  val length : t -> int
+  val unsafe_get : t -> int -> element
+  val unsafe_set : t -> int -> element -> unit
+end)
 (S : sig
-  type t
+  type t = A.element
   val void : t
   val tomb : t
 end)

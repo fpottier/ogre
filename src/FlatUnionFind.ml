@@ -208,6 +208,6 @@ module S = struct
 end
 
 module HashSet =
-  FlatHashSet.Make(S)
+  FlatHashSet.Make(Hector.IntArray)(S)
 
 end

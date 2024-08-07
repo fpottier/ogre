@@ -14,7 +14,7 @@ end
 module S = struct type t = int let void = (-1) let tomb = (-2) end
 
 module R = Reference.Make(V)
-module C = Ogre.FlatHashSet.Make(S)(V)
+module C = Ogre.FlatHashSet.Make(Hector.IntArray)(S)(V)
 
 (* -------------------------------------------------------------------------- *)
 
