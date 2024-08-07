@@ -223,7 +223,7 @@ let check s =
     assert (0 <= s.occupied && s.occupied <= capacity);
     let pop, occ = ref 0, ref 0 in
     for k = 0 to capacity - 1 do
-      let content = Array.get s.data k in
+      let content = Array.unsafe_get s.data k in (* safe *)
       if content == void then
         ()
       else if content == tomb then
@@ -298,6 +298,11 @@ let[@inline] start (s : set) (x : value) : index =
 let[@inline] next (s : set) (i : index) : index =
   (i + 1) land s.mask
 
+(* [is_index s i] checks that [i] is valid index into the [data ]array. *)
+
+let[@inline] is_index (s : set) (i : index) : bool =
+  0 <= i && i < capacity s
+
 (* -------------------------------------------------------------------------- *)
 
 (* Searching for an element [x], in order to determine whether [x]
@@ -309,7 +314,8 @@ let[@inline] next (s : set) (i : index) : index =
 
 let rec mem (s : set) (x : value) (j : int) : bool =
   assert (is_not_sentinel x);
-  let c = Array.get s.data j in
+  assert (is_index s j);
+  let c = Array.unsafe_get s.data j in
   if c == void then
     (* [x] is not in the set. *)
     false
@@ -327,7 +333,8 @@ let rec mem (s : set) (x : value) (j : int) : bool =
 
 let rec find (s : set) (x : value) (j : int) : value =
   assert (is_not_sentinel x);
-  let c = Array.get s.data j in
+  assert (is_index s j);
+  let c = Array.unsafe_get s.data j in
   if c == void then
     (* [x] is not in the set. *)
     raise Not_found
@@ -352,7 +359,8 @@ let rec find (s : set) (x : value) (j : int) : value =
 
 let rec remove (s : set) (x : value) (j : int) : value =
   assert (is_not_sentinel x);
-  let c = Array.get s.data j in
+  assert (is_index s j);
+  let c = Array.unsafe_get s.data j in
   if c == void then
     (* [x] is not in the set. *)
     raise Not_found
@@ -363,7 +371,7 @@ let rec remove (s : set) (x : value) (j : int) : value =
     let y = c in
     if equiv x y then begin
       (* We have found an element [y] that is equivalent to [x]. Remove it. *)
-      Array.set s.data j tomb;
+      Array.unsafe_set s.data j tomb;
       s.population <- s.population - 1;
       (* [s.occupied] is unchanged. *)
       y
@@ -382,10 +390,11 @@ let rec remove (s : set) (x : value) (j : int) : value =
 
 let rec search (s : set) (x : value) (j : int) : bool =
   assert (is_not_sentinel x);
-  let c = Array.get s.data j in
+  assert (is_index s j);
+  let c = Array.unsafe_get s.data j in
   if c == void then begin
     (* [x] is not in the set, and can be inserted here. *)
-    Array.set s.data j x;
+    Array.unsafe_set s.data j x;
     s.population <- s.population + 1;
     s.occupied <- s.occupied + 1;
     true
@@ -399,7 +408,7 @@ let rec search (s : set) (x : value) (j : int) : bool =
     else begin
       (* [x] is not present beyond this tombstone, so it can be
          inserted here. *)
-      Array.set s.data j x;
+      Array.unsafe_set s.data j x;
       s.population <- s.population + 1;
       (* [s.occupied] is unchanged. *)
       true
@@ -427,16 +436,17 @@ let rec search (s : set) (x : value) (j : int) : bool =
 
 let rec search_absent (s : set) (x : value) (j : int) =
   assert (is_not_sentinel x);
-  let c = Array.get s.data j in
+  assert (is_index s j);
+  let c = Array.unsafe_get s.data j in
   if c == void then begin
-    Array.set s.data j x;
+    Array.unsafe_set s.data j x;
     s.population <- s.population + 1;
     s.occupied <- s.occupied + 1
   end
   else if c == tomb then begin
     (* Because [x] is not in the set, it can be safely inserted here,
        by overwriting this tombstone. *)
-    Array.set s.data j x;
+    Array.unsafe_set s.data j x;
     s.population <- s.population + 1
     (* [s.occupied] is unchanged. *)
   end
@@ -456,10 +466,11 @@ let rec search_absent (s : set) (x : value) (j : int) =
 
 let rec find_else_add (s : set) (x : value) (j : int) : value =
   assert (is_not_sentinel x);
-  let c = Array.get s.data j in
+  assert (is_index s j);
+  let c = Array.unsafe_get s.data j in
   if c == void then begin
     (* [x] is not in the set. Insert it, then raise an exception. *)
-    Array.set s.data j x;
+    Array.unsafe_set s.data j x;
     s.population <- s.population + 1;
     s.occupied <- s.occupied + 1;
     raise Not_found
@@ -471,7 +482,7 @@ let rec find_else_add (s : set) (x : value) (j : int) : value =
       find s x (next s j)
     with Not_found as e ->
       (* [x] is not present, so it can be inserted here. *)
-      Array.set s.data j x;
+      Array.unsafe_set s.data j x;
       s.population <- s.population + 1;
       (* [s.occupied] is unchanged. *)
       (* Raise [Not_found] again. *)
@@ -496,10 +507,11 @@ let rec find_else_add (s : set) (x : value) (j : int) : value =
 
 let rec search_absent_no_updates (s : set) (x : value) (j : int) =
   assert (is_not_sentinel x);
-  let c = Array.get s.data j in
+  assert (is_index s j);
+  let c = Array.unsafe_get s.data j in
   assert (c != tomb);
   if c == void then
-    Array.set s.data j x
+    Array.unsafe_set s.data j x
   else
     let y = c in
     assert (not (equiv x y));
@@ -528,7 +540,7 @@ let resize (s : set) (factor : int) =
      and [occupied] fields need not be updated. Thus, [search_no_pop_no_occ]
      is used. *)
   for k = 0 to old_capacity - 1 do
-    let c = Array.get old_data k in
+    let c = Array.unsafe_get old_data k in
     if is_not_sentinel c then
       let x = c in
       search_absent_no_updates s x (start s x)
@@ -603,7 +615,7 @@ let[@inline] cleanup (s : set) =
 
 let iter f (s : set) =
   for i = 0 to Array.length s.data - 1 do
-    let c = Array.get s.data i in
+    let c = Array.unsafe_get s.data i in
     if is_not_sentinel c then
       let x = c in
       f x
