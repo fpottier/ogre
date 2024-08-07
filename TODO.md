@@ -12,20 +12,9 @@
 
 * Set up a benchmark. Compare with `Hashtbl`.
 
-* Use `unsafe_get` and `unsafe_set`.
+* Specialize the code for specific values of `tomb` and `void`.
 
 * Avoid repeatedly fetching `s.data`, `s.mask`, etc.
-
-* Determine whether it is worthwhile to get rid of the two sentinels,
-  so as to avoid allocation in the `Data` case.
-
-* Specialize the code to the case where elements are integers. Use
-  Hector's integer arrays.
-
-## Benchmarks
-
-* Accept command line parameters. Accept a "dry run" option,
-  and print statistics in that mode.
 
 ## General
 
