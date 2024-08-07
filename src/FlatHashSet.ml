@@ -445,7 +445,10 @@ let[@inline] remove (s : set) (x : value) : value =
   remove s x (start s x)
 
 let[@inline] cleanup (s : set) =
-  resize s 1
+  (* If there are any tombstones, *)
+  if s.occupied > s.population then
+    (* then copy just the live keys to a new data array. *)
+    resize s 1
 
 let iter f (s : set) =
   for i = 0 to Array.length s.data - 1 do
