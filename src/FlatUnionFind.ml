@@ -186,7 +186,28 @@ let union (x : point) (y : point) : point =
     set_parent y x
   end
 
+(* A vector of points is just a vector of integers. The equality between
+   the types [point] and [int] is not known outside of this module, which
+   is why we must define and export this submodule [Vector]. *)
+
 module Vector =
   V
+
+(* A hash set that contains points is just a hash set that contains
+   integers. The equality between the types [point] and [int] is not
+   known outside of this module, which is why we must define and
+   export this submodule [HashSet]. We use the special values (-1)
+   and (-2) as sentinels. These values are not valid points, unless
+   we have exhausted the space of all integers, in which case we are
+   (literally) dead anyway. *)
+
+module S = struct
+  type t = int
+  let void = -1
+  let tomb = -2
+end
+
+module HashSet =
+  FlatHashSet.Make(S)
 
 end

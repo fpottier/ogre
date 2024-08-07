@@ -460,7 +460,7 @@ module H = struct
 
   (**The hash set works up to congruence. *)
   module HashSet =
-    FlatHashSet.Make(struct type t = V.t let void = Obj.magic (-1) let tomb = Obj.magic (-2) end)(V)
+    U.HashSet(V)
 
   (**This is the hash set. *)
   let h : HashSet.set =

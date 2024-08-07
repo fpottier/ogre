@@ -72,4 +72,12 @@ module Make () : sig
   (**The submodule [Vector] offers vectors that contain points. *)
   module Vector : Hector.MONOVECTOR with type element = point
 
+  (**The submodule [HashSet] offers hash sets that contain points. *)
+  module HashSet (_ : sig
+    type t = point
+    val hash  : point -> int
+    val equal : point -> point -> bool
+  end)
+  : FlatHashSet.S with type value = point
+
 end
