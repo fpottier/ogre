@@ -1,8 +1,8 @@
 open Monolith
 
-(* We use integer values, and equip them with an equivalence relation
-   that is not equality. We view two integer values are equivalent if
-   they are equal except possibly in their least significant bit. *)
+(* We use nonnegative integer values, and equip them with an equivalence
+   relation that is not equality. We view two integer values as equivalent
+   if they are equal except possibly in their least significant bit. *)
 module V = struct
   type t = int
   let normalize x = x lor 1
@@ -26,7 +26,7 @@ let check _model =
 let set =
   declare_abstract_type ~check ()
 
-(* We draw random non-sentinel integer keys. *)
+(* We draw random non-sentinel (nonnegative) integer keys. *)
 
 let value =
   semi_open_interval 0 32
