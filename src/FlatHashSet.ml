@@ -116,7 +116,7 @@ type value =
   V.t
 
 (* Although [equal] is traditionally named [equal], it is really
-   an equivalence test. *)
+   an equivalence test. We rename it to [equiv] internally. *)
 
 let equiv =
   equal
