@@ -23,7 +23,8 @@ open V
 type value =
   V.t
 
-(* Although [equal] is traditionally named [equal], it is equivalence test. *)
+(* Although [equal] is traditionally named [equal], it is really
+   an equivalence test. *)
 
 let equiv =
   equal
