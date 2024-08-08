@@ -138,6 +138,12 @@ let equiv =
    maintain the following invariant: if [x] is in the set then it must
    appear between the index [start s x] and the first [void] slot. *)
 
+(* Furthermore (this is optional), we maintain the invariant that a [tomb]
+   slot is never followed with a [void] slot. To achieve this, in [remove],
+   if the element that is being removed is followed with [void], then this
+   element and all preceding tombstones are overwritten with [void]. This
+   makes [remove] more costly but allows us to maintain a lower occupancy. *)
+
 (* Instead of using an algebraic data type, as follows:
 
      type content =
@@ -237,6 +243,12 @@ let[@inline] start (s : set) (x : value) : index =
 let[@inline] next (s : set) (i : index) : index =
   (i + 1) land s.mask
 
+(* [prev s i] decrements the index [i] into the [data] array, while handling
+   wrap-around. *)
+
+let[@inline] prev (s : set) (i : index) : index =
+  (i - 1) land s.mask
+
 (* [is_index s i] checks that [i] is valid index into the [data ]array. *)
 
 let[@inline] is_index (s : set) (i : index) : bool =
@@ -262,7 +274,9 @@ let check s =
       let content = A.unsafe_get s.data k in
       if content == void then
         ()
-      else if content == tomb then
+      else if content == tomb then begin
+        (* [tomb] is never followed with [void]. *)
+        assert (A.unsafe_get s.data (next s k) != void);
         incr occ
       end
       else begin
@@ -382,10 +396,30 @@ let rec remove (s : set) (x : value) (j : int) : value =
   else
     let y = c in
     if equiv x y then begin
-      (* We have found an element [y] that is equivalent to [x]. Remove it. *)
-      A.unsafe_set s.data j tomb;
+      (* We have found an element [y] that is equivalent to [x]. *)
       s.population <- s.population - 1;
-      (* [s.occupied] is unchanged. *)
+      (* Test whether the next slot is void. *)
+      if A.unsafe_get s.data (next s j) == void then begin
+        (* The next slot is void. In order to maintain the invariant
+           that [tomb] is never followed with [void], we must replace
+           [x], as well as all previous tombstones, with [void]. *)
+        A.unsafe_set s.data j void;
+        let k = ref (prev s j) in
+        let count = ref 1 in
+        while A.unsafe_get s.data !k == tomb do
+          A.unsafe_set s.data !k void;
+          k := prev s !k;
+          count := !count + 1
+        done;
+        (* [s.occupied] is decreased by the number of [void] slots
+           that we have been able to recreate. *)
+        s.occupied <- s.occupied - !count
+      end
+      else begin
+        (* The next slot is not void. Replace [x] with a tombstone. *)
+        A.unsafe_set s.data j tomb;
+        (* [s.occupied] is unchanged. *)
+      end;
       y
     end
     else
