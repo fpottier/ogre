@@ -9,12 +9,29 @@ module V = struct
   let equal x y = Int.equal (normalize x) (normalize y)
   let hash x = Hashtbl.hash (normalize x)
 end
+
 (* We use -1 and -2 as sentinels. Our generators must be careful not
    to produce these values. *)
 module S = struct type t = int let void = (-1) let tomb = (-2) end
 
 module R = Reference.Make(V)
 module C = Ogre.FlatHashSet.Make(Hector.IntArray)(S)(V)
+
+(* -------------------------------------------------------------------------- *)
+
+(* Print the above prologue when showing a failing test scenario. *)
+
+let () = dprintf "          \
+          #require \"hector\"
+          module S = struct type t = int let void = (-1) let tomb = (-2) end
+          module V = struct
+            type t = int
+            let normalize x = x lor 1
+            let equal x y = Int.equal (normalize x) (normalize y)
+            let hash x = Hashtbl.hash (normalize x)
+          end
+          open Ogre.FlatHashSet.Make(Hector.IntArray)(S)(V)
+"
 
 (* -------------------------------------------------------------------------- *)
 
