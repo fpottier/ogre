@@ -316,7 +316,7 @@ let initial_capacity =
    integer value, in percent. *)
 
 let max_occupancy_percent =
-  if debug then 75 else 95 (* TODO adjust these values *)
+  82
 
 let max_occupancy =
   float max_occupancy_percent /. 100.0
