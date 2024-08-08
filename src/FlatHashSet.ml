@@ -443,7 +443,7 @@ let rec remove (s : set) (x : value) (j : int) : value =
       else begin
         (* The next slot is not void, or we do not forbid [tomb] followed
            with [void]. Replace [x] with a tombstone. *)
-        A.unsafe_set s.data j tomb;
+        A.unsafe_set s.data j tomb
         (* [s.occupied] is unchanged. *)
       end;
       y
