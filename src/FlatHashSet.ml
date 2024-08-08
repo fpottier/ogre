@@ -498,6 +498,16 @@ let rec add (s : set) (x : value) (j : int) : bool =
       add s x (next s j)
   end
 
+(* In [add] (above), in case [c == tomb], one might be tempted to always
+   overwrite the tombstone with [x], then call a variant of [remove] to find
+   and remove any element [y] that is equivalent to [x] and that is already a
+   member of the set. This idea seems appealing because it requires just a
+   tail call from [add] to [remove], whereas the above code requires a
+   non-tail call from [add] to [mem]. Unfortunately, this idea does not work.
+   If the set already contains an element [y] that is equivalent to [x], then
+   [add] is expected to leave [y] in the set; it must not replace [y] with
+   [x]. *)
+
 (* -------------------------------------------------------------------------- *)
 
 (* Insertion: [add_absent]. *)
