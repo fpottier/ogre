@@ -7,6 +7,9 @@ let run benchmarks =
 let quota =
   "5.0s"
 
+let () =
+  Random.init 42
+
 (* -------------------------------------------------------------------------- *)
 
 (* The implementations that we wish to benchmark. *)
@@ -65,16 +68,12 @@ let u = 100_000_000
 
 (* We make sure that all benchmarks use the same random data. *)
 
-let data =
-  ref [||]
-
-let () =
-  Random.init 42
-
-let get_data n u =
-  if Array.length !data <> n then
-    data := Array.init n (fun _i -> Random.int u);
-  !data
+let randadd_data =
+  let data = ref [||] in
+  fun n u ->
+    if Array.length !data <> n then
+      data := Array.init n (fun _i -> Random.int u);
+    !data
 
 #define RANDADD(n, u, candidate, create, add) \
 ( \
@@ -82,7 +81,7 @@ let get_data n u =
   and name = sprintf "add (random data, n = %d, u = %d) (%s)" n u candidate \
   and run () () = \
     let s = create () in \
-    let data = get_data n u in \
+    let data = randadd_data n u in \
     for i = 0 to n-1 do \
       let x = data.(i) in \
       ignore (add s x) \
