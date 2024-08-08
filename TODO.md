@@ -17,23 +17,12 @@
 
 ## FlatHashSet
 
-* In `remove`, try recreating the parameter `t` to overwrite
-  the tombstones that we have just scanned without reading
-  them again. Maybe even add a Boolean parameter to indicate
-  whether there might exist further tombstones toward the
-  left (initially true, then never true again).
-
 * Benchmark more operations.
 
-* Avoid repeatedly fetching `s.data`, `s.mask`, etc.
-
-* The non-tail call from `search` to `mem` can be eliminated
-  by defining a specialized version of `mem`. But first, add
-  a benchmark for `add` in the presence of tombstones.
+* The non-tail call from `add` to `mem` can be eliminated
+  by defining a specialized version of `mem`.
 
 * There is also a non-tail call from `find_else_add` to `find`.
-
-* Determine whether a Swiss table variant might be useful.
 
 ## General
 
