@@ -134,7 +134,9 @@ let equiv =
    element [x], if an empty slot is encountered, then the search stops, as
    the data structure's invariant guarantees that [x] cannot appear beyond
    this empty slot; whereas if a tombstone is encountered, then the search
-   continues, as [x] could appear beyond this tombstone. *)
+   continues, as [x] could appear beyond this tombstone. In other words, we
+   maintain the following invariant: if [x] is in the set then it must
+   appear between the index [start s x] and the first [void] slot. *)
 
 (* Instead of using an algebraic data type, as follows:
 
