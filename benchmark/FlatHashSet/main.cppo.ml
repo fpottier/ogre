@@ -101,29 +101,40 @@ let adds n =
 
 (* Random insertions and deletions. *)
 
+(* We want more than half of the operations to be insertions,
+   because otherwise the hash set remains very small. *)
+
+let[@inline] choose_insertion () =
+  Random.int 100 < 80
+
 let addrem_data =
   let data = ref [||] in
   fun n u ->
     if Array.length !data <> n then begin
-      let present = ref IntSet.empty in
-      let insertions = ref 0 in
+      let present = ref IntSet.empty
+      and insertions = ref 0
+      and pop = ref 0
+      and maxpop = ref 0 in
       data := Array.init n (fun _i ->
-          if IntSet.is_empty !present || Random.bool() then begin
+          if IntSet.is_empty !present || choose_insertion() then begin
             (* Insertion. *)
             let x = Random.int u in
             present := IntSet.add x !present;
             incr insertions;
+            incr pop;
+            if !maxpop < !pop then maxpop := !pop;
             x
           end
           else begin
             (* Deletion, encoded as [-(x+1)]. *)
             let x = IntSet.choose !present in
             present := IntSet.remove x !present;
+            decr pop;
             -(x+1)
           end
       );
-      printf "add/rem: %d insertions, %d deletions\n%!"
-        !insertions (n - !insertions)
+      printf "add/rem: %d insertions, %d deletions, max population %d\n%!"
+        !insertions (n - !insertions) !maxpop
     end;
     !data
 
