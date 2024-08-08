@@ -331,7 +331,9 @@ let[@inline] crowded s =
 
 (* -------------------------------------------------------------------------- *)
 
-(* Searching for an element [x], in order to determine whether [x]
+(* Membership tests: [mem] and [find]. *)
+
+(* We search for an element [x] in order to determine whether [x]
    (or some value that is equivalent to [x]) is present in the set. *)
 
 (* [j] is the index that is currently under examination. *)
@@ -375,7 +377,9 @@ let rec find (s : set) (x : value) (j : int) : value =
 
 (* -------------------------------------------------------------------------- *)
 
-(* Searching for an element [x] and removing it if it is present. *)
+(* Deletion: [remove]. *)
+
+(* We search for an element [x] and remove it if it is present. *)
 
 (* The Boolean result indicates whether [x] was found and removed. *)
 
@@ -428,13 +432,15 @@ let rec remove (s : set) (x : value) (j : int) : value =
 
 (* -------------------------------------------------------------------------- *)
 
-(* Searching for an element [x] and inserting it if it is absent. *)
+(* Insertion: [add]. *)
+
+(* We search for an element [x] and insert it if it is absent. *)
 
 (* The Boolean result indicates whether [x] was inserted. *)
 
 (* The fields [s.population] and [s.occupied] are updated. *)
 
-let rec search (s : set) (x : value) (j : int) : bool =
+let rec add (s : set) (x : value) (j : int) : bool =
   assert (is_not_sentinel x);
   assert (is_index s j);
   let c = A.unsafe_get s.data j in
@@ -469,18 +475,20 @@ let rec search (s : set) (x : value) (j : int) : bool =
       (* Skip this slot and continue searching. *)
       (* TODO we could also insert [x] here and displace [y],
          but it is not clear whether that would be more efficient. *)
-      search s x (next s j)
+      add s x (next s j)
   end
 
 (* -------------------------------------------------------------------------- *)
 
-(* A special case of [search], where we assume that [x] is not in the set. *)
+(* Insertion: [add_absent]. *)
+
+(* A special case of [add], where we assume that [x] is not in the set. *)
 
 (* [x] is always inserted. No Boolean result is returned. *)
 
 (* The fields [s.population] and [s.occupied] are updated. *)
 
-let rec search_absent (s : set) (x : value) (j : int) =
+let rec add_absent (s : set) (x : value) (j : int) =
   assert (is_not_sentinel x);
   assert (is_index s j);
   let c = A.unsafe_get s.data j in
@@ -501,14 +509,16 @@ let rec search_absent (s : set) (x : value) (j : int) =
     (* [x] is not in the set. *)
     assert (not (equiv x y));
     (* Skip this slot and continue searching. *)
-    search_absent s x (next s j)
+    add_absent s x (next s j)
   end
 
 (* -------------------------------------------------------------------------- *)
 
+(* Combined search and insertion: [find_else_add]. *)
+
 (* [find_else_add] is analogous to [find], but inserts the element [x] into
    the set, if no element that is equivalent to [x] is found, before raising
-   an exception. It is a combination of [find] and [search]. *)
+   an exception. It is a combination of [find] and [add]. *)
 
 let rec find_else_add (s : set) (x : value) (j : int) : value =
   assert (is_not_sentinel x);
@@ -543,7 +553,7 @@ let rec find_else_add (s : set) (x : value) (j : int) : value =
 
 (* -------------------------------------------------------------------------- *)
 
-(* A special case of [search], where:
+(* [add_absent_no_updates] is a special case of [add], where:
 
    + we assume that [x] is not in the set;
    + we assume that there are no tombstones;
@@ -551,7 +561,9 @@ let rec find_else_add (s : set) (x : value) (j : int) : value =
 
 (* [x] is always inserted. No Boolean result is returned. *)
 
-let rec search_absent_no_updates (s : set) (x : value) (j : int) =
+(* This auxiliary function is used by [resize]. *)
+
+let rec add_absent_no_updates (s : set) (x : value) (j : int) =
   assert (is_not_sentinel x);
   assert (is_index s j);
   let c = A.unsafe_get s.data j in
@@ -561,7 +573,7 @@ let rec search_absent_no_updates (s : set) (x : value) (j : int) =
   else
     let y = c in
     assert (not (equiv x y));
-    search_absent_no_updates s x (next s j)
+    add_absent_no_updates s x (next s j)
 
 (* -------------------------------------------------------------------------- *)
 
@@ -583,13 +595,13 @@ let resize (s : set) (factor : int) =
   (* Every element of the old data array must now be inserted into [s]. Each
      insertion operation inserts a new element (one that is not already
      present), and no tombstones can be encountered. Also, the [population]
-     and [occupied] fields need not be updated. Thus, [search_no_pop_no_occ]
+     and [occupied] fields need not be updated. Thus, [add_absent_no_updates]
      is used. *)
   for k = 0 to old_capacity - 1 do
     let c = A.unsafe_get old_data k in
     if is_not_sentinel c then
       let x = c in
-      search_absent_no_updates s x (start s x)
+      add_absent_no_updates s x (start s x)
   done;
   (* The population is unchanged. There are no tombstones any more,
      so [s.occupied] now coincides with [s.population]. *)
@@ -632,13 +644,13 @@ let[@inline] possibly_resize (s : set) =
 
 let add (s : set) (x : value) : bool =
   validate x;
-  let was_added = search s x (start s x) in
+  let was_added = add s x (start s x) in
   if was_added then possibly_resize s;
   was_added
 
 let add_absent (s : set) (x : value) =
   validate x;
-  search_absent s x (start s x);
+  add_absent s x (start s x);
   possibly_resize s
 
 let find_else_add (s : set) (x : value) =
