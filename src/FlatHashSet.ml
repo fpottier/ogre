@@ -406,9 +406,7 @@ let rec length (s : set) (x : value) (j : int) (accu : int) : int =
 
 (* The Boolean result indicates whether [x] was found and removed. *)
 
-(* The field [s.population] is updated. *)
-
-(* The field [s.occupied] is not affected by a removal. *)
+(* The fields [s.population] and [s.occupied] are updated. *)
 
 let rec remove (s : set) (x : value) (j : int) : value =
   assert (is_not_sentinel x);
