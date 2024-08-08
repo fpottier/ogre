@@ -473,21 +473,12 @@ let rec add (s : set) (x : value) (j : int) : bool =
     s.occupied <- s.occupied + 1;
     true
   end
-  else if c == tomb then begin
-    (* [x] might be in the set, somewhere beyond this tombstone. *)
-    if mem s x (next s j) then
-      (* Indeed, it is. There is nothing to do. *)
-      (* TODO we could swap this tombstone with the slot where [x] was found *)
-      false
-    else begin
-      (* [x] is not present beyond this tombstone, so it can be
-         inserted here. *)
-      A.unsafe_set s.data j x;
-      s.population <- s.population + 1;
-      (* [s.occupied] is unchanged. *)
-      true
-    end
-  end
+  else if c == tomb then
+    (* [x] might be in the set, somewhere beyond this tombstone.
+       Search for it, and if we do not find it, then insert it
+       here, at index [j]. *)
+    let t = j in
+    add_at_tombstone s x t (next s j)
   else begin
     let y = c in
     if equiv x y then
@@ -498,15 +489,48 @@ let rec add (s : set) (x : value) (j : int) : bool =
       add s x (next s j)
   end
 
+(* [add_at_tombstone s x t j] searches for [x], starting from index [j].
+   [t] must be the index of a tombstone.
+   If [x] is not found then [x] is inserted at index [t],
+   and [true] is returned.
+   If [x] (or an equivalent element) is found then nothing happens
+   and [false] is returned. *)
+
+and add_at_tombstone (s : set) (x : value) (t : int) (j : int) : bool =
+  assert (is_not_sentinel x);
+  assert (is_index s t);
+  assert (A.unsafe_get s.data t == tomb);
+  assert (is_index s j);
+  let c = A.unsafe_get s.data j in
+  if c == void then begin
+    (* [x] is not in the set. Insert it at index [t],
+       which currently contains a tombstone. *)
+    A.unsafe_set s.data t x;
+    s.population <- s.population + 1;
+      (* [s.occupied] is unchanged. *)
+    true
+  end
+  else if c == tomb then
+    (* Skip this slot and continue searching. *)
+    add_at_tombstone s x t (next s j)
+  else begin
+    let y = c in
+    if equiv x y then
+      (* An element that is equivalent to [x] is already in the set. *)
+      (* TODO we could write [y] at index [t]
+              and write a tombstone or void at index [j]. *)
+      false
+    else
+      (* Skip this slot and continue searching. *)
+      add_at_tombstone s x t (next s j)
+  end
+
 (* In [add] (above), in case [c == tomb], one might be tempted to always
    overwrite the tombstone with [x], then call a variant of [remove] to find
    and remove any element [y] that is equivalent to [x] and that is already a
-   member of the set. This idea seems appealing because it requires just a
-   tail call from [add] to [remove], whereas the above code requires a
-   non-tail call from [add] to [mem]. Unfortunately, this idea does not work.
-   If the set already contains an element [y] that is equivalent to [x], then
-   [add] is expected to leave [y] in the set; it must not replace [y] with
-   [x]. *)
+   member of the set. Unfortunately, this idea does not work. If the set
+   already contains an element [y] that is equivalent to [x], then [add] is
+   expected to leave [y] in the set; it must not replace [y] with [x]. *)
 
 (* -------------------------------------------------------------------------- *)
 
