@@ -138,11 +138,7 @@ let addrem_data =
     end;
     !data
 
-#define ADDREM(n, u, candidate, create, add, remove) \
-( \
-  let basis = n \
-  and name = sprintf "add/rem (n = %d, u = %d) (%s)" n u candidate \
-  and run () () = \
+#define ADDREM_CORE(n, u, create, add, remove) \
     let s = create () in \
     let data = addrem_data n u in \
     for i = 0 to n-1 do \
@@ -152,7 +148,14 @@ let addrem_data =
       else \
         let x = -x-1 in \
         ignore (remove s x) \
-    done \
+    done
+
+#define ADDREM(n, u, candidate, create, add, remove) \
+( \
+  let basis = n \
+  and name = sprintf "add/rem (n = %d, u = %d) (%s)" n u candidate \
+  and run () () = \
+    ADDREM_CORE(n, u, create, add, remove) \
   in \
   B.benchmark ~name ~quota ~basis ~run \
 )
@@ -164,6 +167,12 @@ let addrems n =
     ADDREM(n, u, "FlatHashSet", O.create, O.add, O.remove);
   ]
 
+let print_addrem_histogram n =
+  let u = n in
+  ADDREM_CORE(n, u, O.create, O.add, O.remove);
+  print_string (O.statistics s);
+  flush stdout
+
 (* -------------------------------------------------------------------------- *)
 
 (* Read the command line. *)
@@ -171,14 +180,15 @@ let addrems n =
 let add, addrem =
   ref 0, ref 0
 
+let addrem_histogram =
+  ref false
+
 let () =
   Arg.parse [
     "--add", Arg.Set_int add, " <n> Benchmark add";
     "--addrem", Arg.Set_int addrem, " <n> Benchmark add/rem";
+    "--addrem_histogram", Arg.Set addrem_histogram, " Show add/rem histogram";
   ] (fun _ -> ()) "Invalid usage"
-
-let add, addrem =
-  !add, !addrem
 
 let possibly n (benchmarks : int -> B.benchmark list) =
   if n > 0 then run (benchmarks n)
@@ -191,6 +201,7 @@ let () =
   assert (Ogre.Profile.release)
 
 let () =
-  possibly add adds;
-  possibly addrem addrems;
+  if !addrem_histogram then print_addrem_histogram !addrem;
+  possibly !add adds;
+  possibly !addrem addrems;
   ()
