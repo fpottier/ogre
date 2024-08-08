@@ -400,6 +400,47 @@ let rec length (s : set) (x : value) (j : int) (accu : int) : int =
 
 (* -------------------------------------------------------------------------- *)
 
+(* [zap s j v] zaps slot [j] (which must be contain a value) and returns [v]. *)
+
+(* To zap a slot means to overwrite this slot with [tomb] or [void]. *)
+
+(* Overwriting a slot with [void] is correct only if the next slot is
+   [void] already. *)
+
+(* [s.population] is not affected. *)
+
+(* [s.occupied] is decreased by the number of [void] slots that we create. *)
+
+let zap s j v =
+  assert (is_index s j);
+  assert (is_not_sentinel (A.unsafe_get s.data j));
+  (* Test whether the next slot is void. *)
+  if forbid_tomb_void && A.unsafe_get s.data (next s j) == void then begin
+    (* The next slot is void. In order to maintain the invariant
+       that [tomb] is never followed with [void], we must replace
+       [x], as well as all previous tombstones, with [void]. *)
+    A.unsafe_set s.data j void;
+    let k = ref (prev s j) in
+    let count = ref 1 in
+    while A.unsafe_get s.data !k == tomb do
+      A.unsafe_set s.data !k void;
+      k := prev s !k;
+      count := !count + 1
+    done;
+    (* [s.occupied] is decreased by the number of [void] slots
+       that we have been able to recreate. *)
+    s.occupied <- s.occupied - !count
+  end
+  else begin
+    (* The next slot is not void, or we do not forbid [tomb] followed
+       with [void]. Write a tombstone at index [j]. *)
+    A.unsafe_set s.data j tomb
+    (* [s.occupied] is unchanged. *)
+  end;
+  v
+
+(* -------------------------------------------------------------------------- *)
+
 (* Deletion: [remove]. *)
 
 (* We search for an element [x] and remove it if it is present. *)
@@ -423,30 +464,8 @@ let rec remove (s : set) (x : value) (j : int) : value =
     if equiv x y then begin
       (* We have found an element [y] that is equivalent to [x]. *)
       s.population <- s.population - 1;
-      (* Test whether the next slot is void. *)
-      if forbid_tomb_void && A.unsafe_get s.data (next s j) == void then begin
-        (* The next slot is void. In order to maintain the invariant
-           that [tomb] is never followed with [void], we must replace
-           [x], as well as all previous tombstones, with [void]. *)
-        A.unsafe_set s.data j void;
-        let k = ref (prev s j) in
-        let count = ref 1 in
-        while A.unsafe_get s.data !k == tomb do
-          A.unsafe_set s.data !k void;
-          k := prev s !k;
-          count := !count + 1
-        done;
-        (* [s.occupied] is decreased by the number of [void] slots
-           that we have been able to recreate. *)
-        s.occupied <- s.occupied - !count
-      end
-      else begin
-        (* The next slot is not void, or we do not forbid [tomb] followed
-           with [void]. Replace [x] with a tombstone. *)
-        A.unsafe_set s.data j tomb
-        (* [s.occupied] is unchanged. *)
-      end;
-      y
+      (* Zap slot [j] and return [y]. *)
+      zap s j y
     end
     else
       (* Skip this slot and continue searching. *)
@@ -515,11 +534,16 @@ and add_at_tombstone (s : set) (x : value) (t : int) (j : int) : bool =
     add_at_tombstone s x t (next s j)
   else begin
     let y = c in
-    if equiv x y then
-      (* An element that is equivalent to [x] is already in the set. *)
-      (* TODO we could write [y] at index [t]
-              and write a tombstone or void at index [j]. *)
-      false
+    if equiv x y then begin
+      (* An element [y] that is equivalent to [x] is already in the set. *)
+      (* We could do nothing and return [false]. Instead, we write [y]
+         at index [t], and zap slot [j]. This means that the next search
+         for [x] or [y] will be faster. Furthermore, this can turn one or
+         more occupied slots back into void slots. *)
+      A.unsafe_set s.data t y;
+      (* Zap slot [j] and return [false]. *)
+      zap s j false
+    end
     else
       (* Skip this slot and continue searching. *)
       add_at_tombstone s x t (next s j)
