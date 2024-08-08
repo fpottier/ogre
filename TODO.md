@@ -19,9 +19,6 @@
 
 * Benchmark more operations.
 
-* The non-tail call from `add` to `mem` can be eliminated
-  by defining a specialized version of `mem`.
-
 * There is also a non-tail call from `find_else_add` to `find`.
 
 ## General
