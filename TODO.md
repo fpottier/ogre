@@ -17,9 +17,13 @@
 
 ## FlatHashSet
 
-* Benchmark more operations.
+* In `remove`, try recreating the parameter `t` to overwrite
+  the tombstones that we have just scanned without reading
+  them again. Maybe even add a Boolean parameter to indicate
+  whether there might exist further tombstones toward the
+  left (initially true, then never true again).
 
-* `search` should be renamed `add`?
+* Benchmark more operations.
 
 * Avoid repeatedly fetching `s.data`, `s.mask`, etc.
 
@@ -29,8 +33,7 @@
 
 * There is also a non-tail call from `find_else_add` to `find`.
 
-* Measure the average length of linear scans and think about a
-  Swiss table variant.
+* Determine whether a Swiss table variant might be useful.
 
 ## General
 
