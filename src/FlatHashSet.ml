@@ -218,6 +218,32 @@ let[@inline] occupancy (s : set) : float =
 
 (* -------------------------------------------------------------------------- *)
 
+(* [index s h] converts the hash code [h] to an index into the [data] array. *)
+
+let[@inline] index (s : set) (h : hash) : index =
+  (* Because the length of the [data] array is a power of two,
+     the desired index can be computed by keeping just the least
+     significant bits of the hash code [h], as follows. *)
+  h land s.mask
+
+(* [start s x] is the index where a search for [x] begins. *)
+
+let[@inline] start (s : set) (x : value) : index =
+  index s (hash x)
+
+(* [next s i] increments the index [i] into the [data] array, while handling
+   wrap-around. *)
+
+let[@inline] next (s : set) (i : index) : index =
+  (i + 1) land s.mask
+
+(* [is_index s i] checks that [i] is valid index into the [data ]array. *)
+
+let[@inline] is_index (s : set) (i : index) : bool =
+  0 <= i && i < capacity s
+
+(* -------------------------------------------------------------------------- *)
+
 (* The functions [is_power_of_two] and [check] are used only during testing.  *)
 
 let rec is_power_of_two c =
@@ -286,32 +312,6 @@ let[@inline] crowded s =
   (* but is equivalent to a test expressed in floating-point arithmetic: *)
   assert (result = (occupancy s > max_occupancy));
   result
-
-(* -------------------------------------------------------------------------- *)
-
-(* [index s h] converts the hash code [h] to an index into the [data] array. *)
-
-let[@inline] index (s : set) (h : hash) : index =
-  (* Because the length of the [data] array is a power of two,
-     the desired index can be computed by keeping just the least
-     significant bits of the hash code [h], as follows. *)
-  h land s.mask
-
-(* [start s x] is the index where a search for [x] begins. *)
-
-let[@inline] start (s : set) (x : value) : index =
-  index s (hash x)
-
-(* [next s i] increments the index [i] into the [data] array, while handling
-   wrap-around. *)
-
-let[@inline] next (s : set) (i : index) : index =
-  (i + 1) land s.mask
-
-(* [is_index s i] checks that [i] is valid index into the [data ]array. *)
-
-let[@inline] is_index (s : set) (i : index) : bool =
-  0 <= i && i < capacity s
 
 (* -------------------------------------------------------------------------- *)
 
