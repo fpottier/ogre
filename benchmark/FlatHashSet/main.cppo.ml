@@ -14,6 +14,9 @@ let () =
 
 (* The implementations that we wish to benchmark. *)
 
+module IntSet =
+  Set.Make(Int)
+
 module Int = struct
   type t = int
   let equal = Int.equal
@@ -28,8 +31,9 @@ module O = Ogre.FlatHashSet.Make(Hector.IntArray)(S)(Int)
 
 module H = struct
   open Hashtbl.Make(Int)
-  let create () = create 128
-  let add s x = add s x ()
+  let[@inline] create () = create 128
+  let[@inline] add s x = add s x ()
+  let remove = remove
 end
 
 (* -------------------------------------------------------------------------- *)
@@ -37,12 +41,6 @@ end
 (* Each benchmark is defined as a macro (not a higher-order function)
    because we want to benchmark realistic client code, where calls to
    library functions are inlined (when possible). *)
-
-(* -------------------------------------------------------------------------- *)
-
-(* Fix a universe size. *)
-
-let u = 100_000_000
 
 (* -------------------------------------------------------------------------- *)
 
@@ -91,6 +89,7 @@ let randadd_data =
 )
 
 let adds n =
+  let u = n in
   [
     SEQADD(n, "Hashtbl", H.create, H.add);
     SEQADD(n, "FlatHashSet", O.create, O.add);
@@ -100,18 +99,75 @@ let adds n =
 
 (* -------------------------------------------------------------------------- *)
 
+(* Random insertions and deletions. *)
+
+let addrem_data =
+  let data = ref [||] in
+  fun n u ->
+    if Array.length !data <> n then begin
+      let present = ref IntSet.empty in
+      let insertions = ref 0 in
+      data := Array.init n (fun _i ->
+          if IntSet.is_empty !present || Random.bool() then begin
+            (* Insertion. *)
+            let x = Random.int u in
+            present := IntSet.add x !present;
+            incr insertions;
+            x
+          end
+          else begin
+            (* Deletion, encoded as [-(x+1)]. *)
+            let x = IntSet.choose !present in
+            present := IntSet.remove x !present;
+            -(x+1)
+          end
+      );
+      printf "add/rem: %d insertions, %d deletions\n%!"
+        !insertions (n - !insertions)
+    end;
+    !data
+
+#define ADDREM(n, u, candidate, create, add, remove) \
+( \
+  let basis = n \
+  and name = sprintf "add/rem (n = %d, u = %d) (%s)" n u candidate \
+  and run () () = \
+    let s = create () in \
+    let data = addrem_data n u in \
+    for i = 0 to n-1 do \
+      let x = data.(i) in \
+      if x >= 0 then \
+        ignore (add s x) \
+      else \
+        let x = -x-1 in \
+        ignore (remove s x) \
+    done \
+  in \
+  B.benchmark ~name ~quota ~basis ~run \
+)
+
+let addrems n =
+  let u = n in
+  [
+    ADDREM(n, u, "Hashtbl", H.create, H.add, H.remove);
+    ADDREM(n, u, "FlatHashSet", O.create, O.add, O.remove);
+  ]
+
+(* -------------------------------------------------------------------------- *)
+
 (* Read the command line. *)
 
-let add =
-  ref 0
+let add, addrem =
+  ref 0, ref 0
 
 let () =
   Arg.parse [
     "--add", Arg.Set_int add, " <n> Benchmark add";
+    "--addrem", Arg.Set_int addrem, " <n> Benchmark add/rem";
   ] (fun _ -> ()) "Invalid usage"
 
-let add =
-  !add
+let add, addrem =
+  !add, !addrem
 
 let possibly n (benchmarks : int -> B.benchmark list) =
   if n > 0 then run (benchmarks n)
@@ -125,4 +181,5 @@ let () =
 
 let () =
   possibly add adds;
+  possibly addrem addrems;
   ()
