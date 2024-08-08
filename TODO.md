@@ -2,6 +2,13 @@
 
 ## FlatUnionFind
 
+* Create a benchmark.
+
+* Use `unsafe_get` and `unsafe_set` on vectors.
+
+* Formulate `find` in such a way that the two base cases (point
+  is root, parent is root) can be inlined into the caller.
+
 * Add a count of the equivalence classes.
 
 * Add a truly read-only variant of `find`,
@@ -12,7 +19,18 @@
 
 * Benchmark more operations.
 
+* `search` should be renamed `add`?
+
 * Avoid repeatedly fetching `s.data`, `s.mask`, etc.
+
+* The non-tail call from `search` to `mem` can be eliminated
+  by defining a specialized version of `mem`. But first, add
+  a benchmark for `add` in the presence of tombstones.
+
+* There is also a non-tail call from `find_else_add` to `find`.
+
+* Measure the average length of linear scans and think about a
+  Swiss table variant.
 
 ## General
 
@@ -44,10 +62,14 @@
 
 ## CongruenceClosure
 
+* Benchmark.
+
 * Implement a `diagnostics` function.
   Count the number of occasions where a dirty point is marked dirty again
   (i.e., work is saved).
   Count the total number of equations processed, points processed, etc.
+
+* Use `unsafe_get` and `unsafe_set` on vectors.
 
 * (Important.) Benchmark the priority queue, compared to other strategies
   (priority queue with reverse ordering; FIFO ordering; LIFO ordering).
