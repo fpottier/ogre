@@ -17,6 +17,6 @@ MAIN := \
 bench:
 	@ mkdir -p log
 	@ echo
-	@ $(MAIN) --add 10000 2>&1 | tee log/add.log
+	@ $(MAIN) --add 2000000 2>&1 | tee log/add.log
 	@ echo
-	@ $(MAIN) --addrem 100000 2>&1 | tee log/addrem.log
+	@ $(MAIN) --addrem 2000000 2>&1 | tee log/addrem.log
