@@ -264,8 +264,10 @@ let check s =
         ()
       else if content == tomb then
         incr occ
-      else
-        (incr occ; incr pop)
+      end
+      else begin
+        incr occ; incr pop
+      end
     done;
     assert (s.population = !pop);
     assert (s.occupied = !occ)
