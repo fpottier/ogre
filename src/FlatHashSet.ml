@@ -379,6 +379,25 @@ let rec find (s : set) (x : value) (j : int) : value =
        otherwise, skip this slot and continue searching. *)
     if equiv x y then y else find s x (next s j)
 
+(* [length] is analogous to [mem], but measures the length of the linear
+   scan that is required to find [x]. It is used by [statistics]. *)
+
+let rec length (s : set) (x : value) (j : int) (accu : int) : int =
+  assert (is_not_sentinel x);
+  assert (is_index s j);
+  let c = A.unsafe_get s.data j in
+  if c == void then
+    (* [x] is not in the set. *)
+    accu
+  else if c == tomb then
+    (* [x] might be in the set beyond this tombstone. *)
+    length s x (next s j) (accu + 1)
+  else
+    let y = c in
+    (* If [x] and [y] are equivalent, then we have succeeded;
+       otherwise, skip this slot and continue searching. *)
+    if equiv x y then accu else length s x (next s j) (accu + 1)
+
 (* -------------------------------------------------------------------------- *)
 
 (* Deletion: [remove]. *)
@@ -638,6 +657,10 @@ let[@inline] find (s : set) (x : value) : value =
   validate x;
   find s x (start s x)
 
+let[@inline] length (s : set) (x : value) : int =
+  validate x;
+  length s x (start s x) 0
+
 let[@inline] possibly_resize (s : set) =
   (* If the maximum occupancy is now exceeded, then the capacity of the [data]
      array must be increased. (It is doubled.) *)
@@ -689,8 +712,59 @@ let show show (s : set) =
   Show.separated iter show ", " s ^
   "}"
 
+(* -------------------------------------------------------------------------- *)
+
+(* Statistics. *)
+
+(* An integer histogram is a multiset of integers, that is, a finite map of
+   integer values to multiplicities. *)
+
+module IntMap =
+  Map.Make(Int)
+
+type multiplicity = int
+
+type histogram =
+  multiplicity IntMap.t
+
+let multiplicity l (h : histogram) : multiplicity =
+  try IntMap.find l h with Not_found -> 0
+
+let insert l (h : histogram) : histogram =
+  IntMap.add l (multiplicity l h + 1) h
+
+let histogram (s : set) : histogram =
+  let h = ref IntMap.empty in
+  iter (fun x ->
+    (* Measure the length [l] of the search for [x]. *)
+    let l = length s x in
+    (* Increment the multiplicity of [l] in the histogram. *)
+    h := insert l !h
+  ) s;
+  !h
+
+let average (h : histogram) : float =
+  let num, denum = ref 0, ref 0 in
+  IntMap.iter (fun l m ->
+    num := !num + m * l;
+    denum := !denum + m;
+  ) h;
+  float !num /. float !denum
+
+let show_histogram (h : histogram) : string =
+  let b = Buffer.create 128 in
+  Printf.bprintf b "Average scan length: %.3f\n" (average h);
+  Printf.bprintf b "Histogram:\n";
+  IntMap.iter (fun l m ->
+    Printf.bprintf b
+      "  %9d elements require a linear scan of length %3d.\n"
+      m l
+  ) h;
+  Buffer.contents b
+
 let statistics (s : set) : string =
-  Printf.sprintf "Population: %d\nCapacity: %d\nOccupancy: %.3f\n"
-    (population s) (capacity s) (occupancy s)
+  Printf.sprintf "Population: %9d\nTombstones: %9d\nCapacity  : %9d\nOccupancy : %.3f\n"
+    (population s) (s.occupied - population s) (capacity s) (occupancy s)
+  ^ show_histogram (histogram s)
 
 end
