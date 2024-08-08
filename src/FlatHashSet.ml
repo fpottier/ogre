@@ -144,6 +144,9 @@ let equiv =
    element and all preceding tombstones are overwritten with [void]. This
    makes [remove] more costly but allows us to maintain a lower occupancy. *)
 
+let forbid_tomb_void =
+  true
+
 (* Instead of using an algebraic data type, as follows:
 
      type content =
@@ -275,9 +278,10 @@ let check s =
       if content == void then
         ()
       else if content == tomb then begin
-        (* [tomb] is never followed with [void]. *)
-        assert (A.unsafe_get s.data (next s k) != void);
-        incr occ
+        incr occ;
+        if forbid_tomb_void then
+          (* [tomb] is never followed with [void]. *)
+          assert (A.unsafe_get s.data (next s k) != void)
       end
       else begin
         incr occ; incr pop
@@ -403,7 +407,7 @@ let rec remove (s : set) (x : value) (j : int) : value =
       (* We have found an element [y] that is equivalent to [x]. *)
       s.population <- s.population - 1;
       (* Test whether the next slot is void. *)
-      if A.unsafe_get s.data (next s j) == void then begin
+      if forbid_tomb_void && A.unsafe_get s.data (next s j) == void then begin
         (* The next slot is void. In order to maintain the invariant
            that [tomb] is never followed with [void], we must replace
            [x], as well as all previous tombstones, with [void]. *)
@@ -420,7 +424,8 @@ let rec remove (s : set) (x : value) (j : int) : value =
         s.occupied <- s.occupied - !count
       end
       else begin
-        (* The next slot is not void. Replace [x] with a tombstone. *)
+        (* The next slot is not void, or we do not forbid [tomb] followed
+           with [void]. Replace [x] with a tombstone. *)
         A.unsafe_set s.data j tomb;
         (* [s.occupied] is unchanged. *)
       end;
