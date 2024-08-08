@@ -495,8 +495,6 @@ let rec add (s : set) (x : value) (j : int) : bool =
       false
     else
       (* Skip this slot and continue searching. *)
-      (* TODO we could also insert [x] here and displace [y],
-         but it is not clear whether that would be more efficient. *)
       add s x (next s j)
   end
 
