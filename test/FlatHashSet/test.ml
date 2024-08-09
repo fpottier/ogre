@@ -96,6 +96,12 @@ let () =
   let spec = set ^> unit in
   declare "cleanup" spec R.cleanup C.cleanup;
 
+  let spec = set ^> unit in
+  declare "clear" spec R.clear C.clear;
+
+  let spec = set ^> unit in
+  declare "reset" spec R.reset C.reset;
+
   let spec = set ^> list value in
   declare "elements_of_iter iter" spec
     (elements_of_iter R.iter) (elements_of_iter C.iter);

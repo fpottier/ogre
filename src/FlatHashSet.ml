@@ -54,6 +54,15 @@ module type S = sig
      and delay the need to grow the set's internal data array. *)
   val cleanup : set -> unit
 
+  (**[clear s] empties the set [s]. The internal data array is retained,
+     and is erased. This time complexity of this operation is linear in
+     the size of the data array. *)
+  val clear : set -> unit
+
+  (**[reset s] empties the set [s]. The internal data array is abandoned.
+     The time complexity of this operation is constant. *)
+  val reset : set -> unit
+
   (**[iter f s] applies the user-supplied function [f] in turn to each
      member of the set [s]. *)
   val iter : (value -> unit) -> set -> unit
@@ -780,6 +789,24 @@ let find_else_add (s : set) (x : value) =
 let[@inline] remove (s : set) (x : value) : value =
   validate x;
   remove s x (start s x)
+
+let clear (s : set) =
+  s.population <- 0;
+  s.occupied <- 0;
+  for k = 0 to capacity s - 1 do
+    A.unsafe_set s.data k void
+  done
+
+let reset (s : set) =
+  let capacity = initial_capacity in
+  let population = 0
+  and occupied = 0
+  and mask = capacity - 1
+  and data = A.make capacity void in
+  s.population <- population;
+  s.occupied <- occupied;
+  s.mask <- mask;
+  s.data <- data
 
 let[@inline] cleanup (s : set) =
   (* If there are any tombstones, *)
