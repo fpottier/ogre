@@ -97,7 +97,7 @@ end
 module Make
 (A : sig
   type element
-  type t = element array
+  type t
   val make : int -> element -> t
   val length : t -> int
   val unsafe_get : t -> int -> element

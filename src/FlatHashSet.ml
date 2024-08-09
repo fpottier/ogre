@@ -92,7 +92,7 @@ let debug =
 module[@inline] Make
 (A : sig
   type element
-  type t = element array
+  type t
   val make : int -> element -> t
   val length : t -> int
   val unsafe_get : t -> int -> element
@@ -180,7 +180,7 @@ type set = {
   (* The capacity of the [data] array, minus one. *)
   mutable mask       : int;
   (* The data array. The length of this array is a power of two. *)
-  mutable data       : content array;
+  mutable data       : A.t;
 }
 
 (* A hash code is an arbitrary integer. *)
