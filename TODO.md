@@ -21,6 +21,14 @@
 
 * There is also a non-tail call from `find_else_add` to `find`.
 
+* Develop a hash map variant? (Using an additional `value` array.)
+
+* Develop a `Sentinel` module.
+  `Make` extends an existing type with one fresh sentinel.
+  `MakeMany` extends an extends type with `n` fresh sentinels.
+
+* Release as a stand-alone library, `hachis`.
+
 ## General
 
 * Move the definitions of `debug` and `debug_only` to `Profile`,
