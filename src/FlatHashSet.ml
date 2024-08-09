@@ -609,24 +609,58 @@ let rec find_else_add (s : set) (x : value) (j : int) : value =
     s.occupied <- s.occupied + 1;
     raise Not_found
   end
-  else if c == tomb then begin
+  else if c == tomb then
     (* [x] might be in the set beyond this tombstone. *)
-    try
-      (* If it is present, return the element [y] that was found. *)
-      find s x (next s j)
-    with Not_found as e ->
-      (* [x] is not present, so it can be inserted here. *)
-      A.unsafe_set s.data j x;
-      s.population <- s.population + 1;
-      (* [s.occupied] is unchanged. *)
-      (* Raise [Not_found] again. *)
-      raise e
-  end
+    let t = j in
+    find_else_add_at_tombstone s x t j
   else begin
     let y = c in
     (* If [x] and [y] are equivalent, then we have found [y];
        otherwise, skip this slot and continue searching. *)
     if equiv x y then y else find_else_add s x (next s j)
+  end
+
+(* [find_else_add_at_tombstone s x t j] searches for [x], starting from [j].
+   [t] must be the index of a tombstone.
+   If [x] is not found then [x] is inserted at index [t],
+   and [Not_found] is raised.
+   If [x] (or an equivalent element) is found then nothing happens. *)
+
+and find_else_add_at_tombstone (s : set) (x : value) (t : int) (j : int) : value =
+  assert (is_not_sentinel x);
+  assert (is_index s t);
+  assert (A.unsafe_get s.data t == tomb);
+  assert (is_index s j);
+  let c = A.unsafe_get s.data j in
+  if c == void then begin
+    (* [x] is not in the set. Insert it at index [t],
+       which currently contains a tombstone,
+       then raise an exception. *)
+    A.unsafe_set s.data t x;
+    s.population <- s.population + 1;
+    (* [s.occupied] is unchanged. *)
+    raise Not_found
+  end
+  else if c == tomb then
+    (* Skip this slot and continue searching. *)
+    find_else_add_at_tombstone s x t (next s j)
+  else begin
+    let y = c in
+    (* If [x] and [y] are equivalent, then we have found [y];
+       otherwise, skip this slot and continue searching. *)
+    if equiv x y then begin
+      (* An element [y] that is equivalent to [x] is already in the set. *)
+      (* We could do nothing. Instead, we write [y] at index [t], and zap
+         slot [j]. This means that the next search for [x] or [y] will be
+         faster. Furthermore, this can turn one or more occupied slots back
+         into void slots. *)
+      A.unsafe_set s.data t y;
+      (* Zap slot [j] and return [y]. *)
+      zap s j y
+    end
+    else
+      (* Skip this slot and continue searching. *)
+      find_else_add_at_tombstone s x t (next s j)
   end
 
 (* -------------------------------------------------------------------------- *)
