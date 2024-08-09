@@ -19,13 +19,13 @@
 
 * Benchmark more operations.
 
-* There is also a non-tail call from `find_else_add` to `find`.
-
 * Develop a hash map variant? (Using an additional `value` array.)
 
 * Develop a `Sentinel` module.
   `Make` extends an existing type with one fresh sentinel.
   `MakeMany` extends an extends type with `n` fresh sentinels.
+
+* Write documentation. Note that this data structure is sequential.
 
 * Release as a stand-alone library, `hachis`.
 
