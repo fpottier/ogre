@@ -19,13 +19,21 @@
 
 * Benchmark more operations.
 
+* Add missing operations:
+  `find_opt`,
+  `replace`,
+  `filter_map_inplace`,
+  `fold`,
+  `length` (a synonym for `population`),
+  `to_seq`, `add_seq`, `replace_seq`, `of_seq`.
+
+* Write documentation. Note that this data structure is sequential.
+
 * Develop a hash map variant? (Using an additional `value` array.)
 
 * Develop a `Sentinel` module.
   `Make` extends an existing type with one fresh sentinel.
   `MakeMany` extends an extends type with `n` fresh sentinels.
-
-* Write documentation. Note that this data structure is sequential.
 
 * Release as a stand-alone library, `hachis`.
 
