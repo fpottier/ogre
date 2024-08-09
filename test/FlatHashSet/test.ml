@@ -102,6 +102,9 @@ let () =
   let spec = set ^> unit in
   declare "reset" spec R.reset C.reset;
 
+  let spec = set ^> set in
+  declare "copy" spec R.copy C.copy;
+
   let spec = set ^> list value in
   declare "elements_of_iter iter" spec
     (elements_of_iter R.iter) (elements_of_iter C.iter);

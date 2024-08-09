@@ -63,6 +63,10 @@ module type S = sig
      The time complexity of this operation is constant. *)
   val reset : set -> unit
 
+  (**[copy s] returns a new set whose elements are the elements of [s].
+     Its time complexity is linear in the size of the internal data array. *)
+  val copy : set -> set
+
   (**[iter f s] applies the user-supplied function [f] in turn to each
      member of the set [s]. *)
   val iter : (value -> unit) -> set -> unit
@@ -813,6 +817,27 @@ let[@inline] cleanup (s : set) =
   if s.occupied > s.population then
     (* then copy just the live keys to a new data array. *)
     resize s 1
+
+(* [array_copy] copies a [data] array. We could in principle use a [fill]
+   function, but the module [A] does not offer one, so we use a loop. *)
+
+let array_copy (old_data : A.t) : A.t =
+  let capacity = A.length old_data in
+  let new_data = A.make capacity void in
+  for k = 0 to capacity - 1 do
+    let c = A.unsafe_get old_data k in
+    if c != void then
+      A.unsafe_set new_data k c
+  done;
+  new_data
+
+(* One might ask whether [copy] should return an identical copy or
+   construct a fresh hash set that does not contain any tombstones. We
+   choose the first option, because it is simpler and more efficient;
+   it does not require hashing. *)
+
+let copy (s : set) : set =
+  { s with data = array_copy s.data }
 
 let iter f (s : set) =
   for i = 0 to A.length s.data - 1 do

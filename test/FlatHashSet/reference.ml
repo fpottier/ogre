@@ -60,6 +60,9 @@ end) = struct
   let reset =
     H.reset
 
+  let copy =
+    H.copy
+
   let iter f t =
     H.iter (fun x _ -> f x) t
 

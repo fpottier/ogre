@@ -62,12 +62,16 @@ module type S = sig
 
   (**[clear s] empties the set [s]. The internal data array is retained,
      and is erased. This time complexity of this operation is linear in
-     the size of the data array. *)
+     the size of the internal data array. *)
   val clear : set -> unit
 
   (**[reset s] empties the set [s]. The internal data array is abandoned.
      The time complexity of this operation is constant. *)
   val reset : set -> unit
+
+  (**[copy s] returns a new set whose elements are the elements of [s].
+     Its time complexity is linear in the size of the internal data array. *)
+  val copy : set -> set
 
   (**[iter f s] applies the user-supplied function [f] in turn to each
      member of the set [s]. *)
