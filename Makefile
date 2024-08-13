@@ -132,7 +132,7 @@ HEADER   := header
 
 .PHONY: headache
 headache:
-	@ for f in {src,benchmark_old}/*.{ml,mli} benchmark_new/*.ml ; do \
+	@ for f in {src,benchmark}/*.{ml,mli} ; do \
 	  $(HEADACHE) -h $(HEADER) $$f ; \
 	done
 
