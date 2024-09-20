@@ -10,7 +10,7 @@
   )
   (homepage https://github.com/fpottier/ogre/)
   (bug_reports francois.pottier@inria.fr)
-  (synopsis "An OCaml re-implementation of egglog")
+  (synopsis "A congruence closure algorithm")
   (depends
     ocaml
     dune
