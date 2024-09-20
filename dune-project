@@ -16,5 +16,7 @@
   (depends
     ocaml
     dune
+    hector
+    hachis
   )
 )

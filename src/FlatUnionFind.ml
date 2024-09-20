@@ -207,7 +207,17 @@ module S = struct
   let tomb = -2
 end
 
-module HashSet =
-  FlatHashSet.Make(Hector.IntArray)(S)
+module HashSet (K : sig
+  type t = point
+  val hash  : point -> int
+  val equal : point -> point -> bool
+end) =
+  Hachis.HashSet.Make_(K)(S)(Hector.IntArray)
+    (* Using the module [Hector.IntArray], which offers arrays of integers,
+       as if this module offered arrays of points, is slightly unsafe.
+       Indeed, [point] is a strict subtype of integer. In a newly created
+       array, all slots are initialized with arbitrary integer values. Thus,
+       if an array slot was read before it is ever written, then an
+       arbitrary integer value would be silently converted to a point. *)
 
 end

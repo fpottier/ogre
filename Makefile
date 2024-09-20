@@ -57,7 +57,7 @@ unpin:
 # a single module, as flambda will produce better code. For instance,
 # it will inline functors if they are marked [@inline].
 
-ASSEMBLY="./_build/default/benchmark/FlatHashSet/.main.eobjs/native/dune__exe__Main.s"
+ASSEMBLY="./_build/default/benchmark/X/.main.eobjs/native/dune__exe__Main.s"
 .PHONY: assembly
 assembly:
 	@ dune clean && dune build --profile=release

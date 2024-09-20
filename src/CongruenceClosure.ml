@@ -404,9 +404,8 @@ end
 
 (* -------------------------------------------------------------------------- *)
 
-(* The module [V] serves as a parameter to [FlatHashSet.Make] (further on). It
-   defines the notion of equivalence and the hashing function used by the hash
-   set [H]. *)
+(* The module [V] defines the equivalence test and the hashing function that
+   are used by the hash set [H]. *)
 
 (* The functions [V.equal] and [V.hash] work in the same way: first, each
    point is mapped to its structure by [S.get]; then, the structures are
@@ -472,11 +471,11 @@ module H = struct
   let[@inline] find_else_add (x : point) : point =
     HashSet.find_else_add h x
 
-  (**[remove x] determines whether some point [x'] that is congruent to [x] is
-     currently a member of the hash set. If so, [x'] is removed from the hash
-     set, and [x'] is returned. Otherwise, [Not_found] is raised.*)
-  let[@inline] remove (x : point) : point =
-    HashSet.remove h x
+  (**[find_and_remove x] determines whether some point [x'] that is congruent
+     to [x] is currently a member of the hash set. If so, [x'] is removed from
+     the hash set, and [x'] is returned. Otherwise, [Not_found] is raised.*)
+  let[@inline] find_and_remove (x : point) : point =
+    HashSet.find_and_remove h x
 
   let show () =
     HashSet.show U.show h
@@ -1100,7 +1099,7 @@ let[@inline] process_parent (survivor : point) (p : point) =
   Parent.add survivor p;
   (* If [p] is in the hash set, then it must be moved out of it
      and into the pending set. *)
-  match H.remove p with
+  match H.find_and_remove p with
 
   | exception Not_found ->
       (* [p] is not in the hash set, therefore must be in the pending set
