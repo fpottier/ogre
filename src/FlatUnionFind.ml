@@ -48,15 +48,21 @@ let uf : V.vector =
 type point = int
 type t = point
 
+let[@inline] validate (x : point) =
+  assert (0 <= x && x < V.length uf)
+
 let[@inline] info (x : point) : info =
-  V.get uf x
+  validate x;
+  V.unsafe_get uf x
 
 let[@inline] set_parent (x : point) (y : point) : point =
-  V.set uf x (encode_parent y);
+  validate x;
+  V.unsafe_set uf x (encode_parent y);
   y
 
 let[@inline] set_rank (x : point) (rank : rank) =
-  V.set uf x (encode_rank rank)
+  validate x;
+  V.unsafe_set uf x (encode_rank rank)
 
 type population = int
 
