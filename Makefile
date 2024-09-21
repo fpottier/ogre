@@ -129,12 +129,13 @@ versions:
 # [make headache] updates the headers.
 
 HEADACHE := headache
-HEADER   := header
+HEADER   := header.txt
+SOURCES  := src test benchmark
 
 .PHONY: headache
 headache:
-	@ for f in {src,benchmark}/*.{ml,mli} ; do \
-	  $(HEADACHE) -h $(HEADER) $$f ; \
+	@ for f in $(shell gfind $(SOURCES) -type f -regex ".*\.mli?") ; do \
+	  $(HEADACHE) -c headache.config -h $(HEADER) $$f ; \
 	done
 
 # -------------------------------------------------------------------------
