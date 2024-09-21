@@ -1,0 +1,257 @@
+
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate UnionFind
+scheme creations
+k 100
+---
+timeout -1
+exectime     2.010856
+repetitions   2640380
+cycles       0.149358
+nanos        6.185924
+major        7.488010
+minor        0.018835
+promoted     0.018973
+allocated    7.487872
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate UnionFind
+scheme creations
+k 1000
+---
+timeout -1
+exectime     2.074020
+repetitions     40686
+cycles       1.129389
+nanos       46.359583
+major        5.506791
+minor        6.788703
+promoted     5.253776
+allocated    7.041718
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate UnionFind
+scheme creations
+k 10000
+---
+timeout -1
+exectime     2.016084
+repetitions      3446
+cycles       1.347098
+nanos       55.469182
+major        5.029206
+minor        8.326939
+promoted     5.003896
+allocated    8.352249
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate UnionFind
+scheme creations
+k 100000
+---
+timeout -1
+exectime     2.000309
+repetitions       348
+cycles       1.355111
+nanos       55.287586
+major        4.965761
+minor        8.933798
+promoted     4.963228
+allocated    8.936331
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate UnionFind
+scheme creations
+k 1000000
+---
+timeout -1
+exectime     2.186626
+repetitions        42
+cycles       1.236685
+nanos       49.249905
+major        4.982814
+minor        7.996029
+promoted     4.982560
+allocated    7.996283
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate UnionFind
+scheme creations
+k 3000000
+---
+timeout -1
+exectime     6.788248
+repetitions        42
+cycles       1.261072
+nanos       50.862310
+major        4.997394
+minor        8.392723
+promoted     4.997309
+allocated    8.392808
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate UnionFind
+scheme creations
+k 10000000
+---
+timeout -1
+exectime     22.786472
+repetitions        42
+cycles       1.282543
+nanos       51.340652
+major        4.998965
+minor        8.443640
+promoted     4.998939
+allocated    8.443665
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate UnionFind
+scheme creations
+k 30000000
+---
+timeout -1
+exectime     71.764659
+repetitions        42
+cycles       1.358037
+nanos       53.844366
+major        4.999570
+minor        8.877130
+promoted     4.999561
+allocated    8.877138
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate FlatUnionFind
+scheme creations
+k 100
+---
+timeout -1
+exectime     2.042808
+repetitions   2281073
+cycles       0.219687
+nanos        7.484828
+major        2.494863
+minor        3.874794
+promoted     0.001841
+allocated    6.367816
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate FlatUnionFind
+scheme creations
+k 1000
+---
+timeout -1
+exectime     2.059406
+repetitions    231399
+cycles       0.242029
+nanos        7.885496
+major        0.454210
+minor        5.339744
+promoted     0.000238
+allocated    5.793716
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate FlatUnionFind
+scheme creations
+k 10000
+---
+timeout -1
+exectime     2.086434
+repetitions     17307
+cycles       0.327360
+nanos       11.276229
+major        0.015133
+minor        6.735802
+promoted     0.000009
+allocated    6.750926
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate FlatUnionFind
+scheme creations
+k 100000
+---
+timeout -1
+exectime     2.002526
+repetitions      1525
+cycles       0.367146
+nanos       12.681633
+major        0.000082
+minor        7.833195
+promoted     0.000001
+allocated    7.833275
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate FlatUnionFind
+scheme creations
+k 1000000
+---
+timeout -1
+exectime     2.072784
+repetitions       187
+cycles       0.317431
+nanos       10.848968
+major        0.000053
+minor        6.175173
+promoted     0.000001
+allocated    6.175225
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate FlatUnionFind
+scheme creations
+k 3000000
+---
+timeout -1
+exectime     6.034462
+repetitions       168
+cycles       0.350938
+nanos       11.799988
+major        0.000028
+minor        7.349056
+promoted     0.000000
+allocated    7.349083
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate FlatUnionFind
+scheme creations
+k 10000000
+---
+timeout -1
+exectime     20.332540
+repetitions       168
+cycles       0.362261
+nanos       11.953682
+major        0.000008
+minor        7.441279
+promoted     0.000000
+allocated    7.441287
+==========
+machine MAC-02008607
+prog ../../_build/default/benchmark/UnionFind/main.exe -machine
+candidate FlatUnionFind
+scheme creations
+k 30000000
+---
+timeout -1
+exectime     67.425059
+repetitions       168
+cycles       0.472493
+nanos       13.238677
+major        0.000002
+minor        8.371558
+promoted     0.000000
+allocated    8.371561
+==========
