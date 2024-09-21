@@ -29,6 +29,8 @@ GIGA=000000000
 # List of the benchmarks that should be executed.
 SCHEMES := \
   creations \
+  unions \
+  finds \
 
 # ------------------------------------------------------------------------------
 

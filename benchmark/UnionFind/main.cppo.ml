@@ -198,10 +198,10 @@ module V =
   Hector.Poly
 
 (* [EXECUTE(seq, M)] runs the instruction sequence [seq]
-   using the operations provided by the module [M]. *)
+   using the operations provided by the module [M].
+   The vector [points] stores the points created so far. *)
 
 #def EXECUTE(seq, M)
-  let points : M.point V.vector = V.create() in
   for i = 0 to Array.length seq - 1 do
     match Array.unsafe_get seq i with
     | IFresh ->
@@ -226,6 +226,7 @@ module V =
   let basis = Array.length seq2
   and quota = quota()
   and run () =
+    let points : M.point V.vector = V.create() in
     EXECUTE(seq1, M);
     fun () ->
       EXECUTE(seq2, M)
@@ -280,6 +281,27 @@ let creations () : recipes =
 
 PROMOTE("creations", creations)
 
+(* Just unions. We perform 5k unions on k points. *)
+
+let unions () : recipes =
+  let k = k() in
+  let recipe1 = k, (fun _ -> ITFresh)
+  and recipe2 = 5*k, (fun _ -> ITUnion) in
+  recipe1, recipe2
+
+PROMOTE("unions", unions)
+
+(* Just finds. We perform k unions on k points as a preparation.
+   Then, we perform k finds. *)
+
+let finds () : recipes =
+  let k = k () in
+  let recipe1 = 2 * k, (fun i -> if i < k then ITFresh else ITUnion)
+  and recipe2 = k, (fun _ -> ITFind) in
+  recipe1, recipe2
+
+PROMOTE("finds", finds)
+
 (* -------------------------------------------------------------------------- *)
 
 (* [scheme] is the name of the benchmark that we must run. *)
@@ -291,6 +313,10 @@ let benchmark () : B.benchmark =
   match scheme() with
   | "creations" ->
       creations()
+  | "unions" ->
+      unions()
+  | "finds" ->
+      finds()
   | s ->
       eprintf "Error: unknown scheme (%s).\n%!" s;
       exit 1
