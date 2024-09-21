@@ -23,6 +23,7 @@ clean:
 .PHONY: test
 test:
 	@ dune test
+	@ make -C test/CongruenceClosure random
 
 .PHONY: install
 install:
