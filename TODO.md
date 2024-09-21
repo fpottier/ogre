@@ -2,10 +2,11 @@
 
 ## FlatUnionFind
 
-* Create a benchmark.
+* Test using Monolith.
 
-* Formulate `find` in such a way that the two base cases (point
-  is root, parent is root) can be inlined into the caller.
+* Add support for associating a piece of data (of a fixed type)
+  with each equivalence class. This allows supporting the
+  traditional API with `make`, `get`, `set`, `merge`, etc.
 
 * Add a count of the equivalence classes.
 
@@ -13,9 +14,9 @@
   for use in concurrent accesses? (Maybe not necessary,
   if the read-only phase cannot see any non-representative points.)
 
-## General
-
 * Add a version constraint on `hector` -- we need `Hector.IntArray`.
+
+## General
 
 * Move the definitions of `debug` and `debug_only` to `Profile`,
   and make sure that the generated code (in release mode) still
