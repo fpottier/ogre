@@ -4,8 +4,6 @@
 
 * Create a benchmark.
 
-* Use `unsafe_get` and `unsafe_set` on vectors.
-
 * Formulate `find` in such a way that the two base cases (point
   is root, parent is root) can be inlined into the caller.
 
