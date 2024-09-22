@@ -47,10 +47,12 @@ module Make () : sig
      It is equivalent to [(x :> int) = (y :> int)]. *)
   val equal : point -> point -> bool
 
-  (**[compare] is a total order on points. *)
+  (**[compare] is a total order on points.
+     [compare x y] is equivalent to [Int.compare (x :> int) (y :> int)]. *)
   val compare : point -> point -> int
 
-  (**[hash] is a hash function on points. *)
+  (**[hash] is a hash function on points.
+     [hash x] equivalent to [Int.hash (x :> int)]. *)
   val hash : point -> int
 
   (**[show x] produces a human-readable representation of the point [x]. *)
