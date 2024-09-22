@@ -2,19 +2,18 @@
 
 ## FlatUnionFind
 
+* Add a version constraint on `hector` -- we need `Hector.IntArray`.
+
 * Test using Monolith.
 
-* Add support for associating a piece of data (of a fixed type)
-  with each equivalence class. This allows supporting the
-  traditional API with `make`, `get`, `set`, `merge`, etc.
-
-* Add a count of the equivalence classes.
+* Add support for associating a piece of data (of a fixed type) with each
+  equivalence class. This allows supporting the traditional API with `make`,
+  `get`, `set`, `merge`, etc. It should be possible to do this via a wrapper
+  on top of the existing API.
 
 * Add a truly read-only variant of `find`,
   for use in concurrent accesses? (Maybe not necessary,
   if the read-only phase cannot see any non-representative points.)
-
-* Add a version constraint on `hector` -- we need `Hector.IntArray`.
 
 ## General
 
