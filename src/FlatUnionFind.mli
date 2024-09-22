@@ -72,9 +72,9 @@ module Make () : sig
   (**The submodule [Vector] offers vectors that contain points. *)
   module Vector : Hector.MONOVECTOR with type element = point
 
-  (**The submodule [HashSet] offers hash sets that contain points.
-     It is a functor: an equivalence relation on points on points
-     must be chosen by the user. *)
+  (**The submodule [HashSet] offers hash sets that contain points. It
+     is a functor: an equivalence relation on points must be chosen by
+     the user. *)
   module HashSet (_ : sig
     type t = point
     val hash  : point -> int
