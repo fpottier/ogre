@@ -31,8 +31,14 @@ module Make () : sig
 
   (**[drop x] undoes the creation of the point [x]. This is permitted only
      if no new point was created since [x] was created (or if those new
-     points were themselves dropped). *)
+     points were themselves dropped). This operation is unsafe: the user
+     must promise to not use the point [x] afterwards. *)
   val drop : point -> unit
+
+  (**If runtime assertions are enabled, then [validate x] checks that
+     the point [x] is a valid point, and fails otherwise. [drop] is
+     the only operation that can cause a point to become invalid. *)
+  val validate : point -> unit
 
   (**[find x] finds the current representative element of the
      equivalence class of the point [x]. *)
