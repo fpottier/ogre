@@ -351,7 +351,8 @@ module S = struct
 
   (**[get x] returns the current structure of the point [x]. *)
   let[@inline] get (x : point) : structure =
-    Vector.get structure (index x)
+    U.validate x;
+    Vector.unsafe_get structure (index x)
 
   (**[has_structure x] determines whether the point [x] currently has
      nonnull structure. *)
@@ -361,7 +362,8 @@ module S = struct
   (**[set x s] sets the structure of the point [x] to [s]. This function is
      used only in [canonicalize] and [destroy] below. *)
   let[@inline] set (x : point) (s : structure) =
-    Vector.set structure (index x) s
+    U.validate x;
+    Vector.unsafe_set structure (index x) s
 
   (**[canonicalize x] replaces the structure of the point [x] with its
      canonical form. (When this function is called, the structure of
@@ -581,11 +583,13 @@ module Parent = struct
 
   (* Internal; can be applied to a noncanonical point. *)
   let[@inline] get (x : point) : parents =
-    Vector.get parent (index x)
+    U.validate x;
+    Vector.unsafe_get parent (index x)
 
   (* Internal; can be applied to a noncanonical point. *)
   let[@inline] set (x : point) (parents : parents) =
-    Vector.set parent (index x) parents
+    U.validate x;
+    Vector.unsafe_set parent (index x) parents
 
   (**[push s] declares the existence of a new point
      and associates an empty parent list with this point. *)
@@ -608,8 +612,9 @@ module Parent = struct
   (**[kill x] destroys the parent list of the point [x]. This is achieved by
      overwriting the parent list of the point [x] with a dummy value. *)
   let[@inline] kill (x : point) =
+    U.validate x;
     if debug then assert (is_noncanonical x);
-    Vector.set parent (index x) dummy
+    Vector.unsafe_set parent (index x) dummy
 
   let length () =
     debug_only();
