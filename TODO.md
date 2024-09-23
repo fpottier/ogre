@@ -21,8 +21,6 @@
   and make sure that the generated code (in release mode) still
   looks good.
 
-* How can we avoid indirections caused by layers of abstraction?
-
 * Do we really need `if debug then assert`? (If so, explain why, and use it
   consistently.) Do we use `-noassert` in release mode? (I suppose not; we
   want to keep certain assertions.)
@@ -30,11 +28,6 @@
 * The code should be tested not only in debug mode,
   but also in release mode,
   so as to detect incorrect uses of `debug_only()`.
-
-* Should we compile with `-unsafe` in release mode?
-    (If so, check that all array accesses are indeed simplified,
-     even when they take the form `A.set a i v`.)
-  Or use `unsafe_{get,set}` in selected places?
 
 * Toplevel: register printers of type `Format.formatter -> t -> unit`.
 
@@ -51,8 +44,6 @@
   Count the number of occasions where a dirty point is marked dirty again
   (i.e., work is saved).
   Count the total number of equations processed, points processed, etc.
-
-* Use `unsafe_get` and `unsafe_set` on vectors.
 
 * (Important.) Benchmark the priority queue, compared to other strategies
   (priority queue with reverse ordering; FIFO ordering; LIFO ordering).
@@ -96,6 +87,7 @@
   + support for contractive functions? `x = f(x) ∧ y = f(y) → x = y`
 
 * Look at [Frédéric's implementation](https://github.com/let-def/grenier/blob/master/congre/congre.mli).
+  Can it be used to test our implementation?
 
 ## Leapfrog Join
 
