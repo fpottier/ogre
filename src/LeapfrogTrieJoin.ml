@@ -1,5 +1,7 @@
 let debug = true
 
+(* -------------------------------------------------------------------------- *)
+
 (* A variable is represented by an integer index in the range [0, n)
    where [n] is the number of variables. *)
 
@@ -9,12 +11,20 @@ type var =
 type vars =
   var list
 
+(* -------------------------------------------------------------------------- *)
+
+(* [is_increasing_nonempty x xs] determines whether the nonempty sequence
+   of variables [x :: xs] is increasing. *)
+
 let rec is_increasing_nonempty (x : var) (xs : vars) =
   match xs with
   | [] ->
       true
   | x' :: xs ->
       x < x' && is_increasing_nonempty x' xs
+
+(* [is_increasing xs] determines whether the sequence of variables [xs] is
+   increasing. *)
 
 let is_increasing (xs : vars) =
   match xs with
@@ -23,14 +33,18 @@ let is_increasing (xs : vars) =
   | x :: xs ->
       is_increasing_nonempty x xs
 
+(* [occurs x xs] determines whether the variable [x] occurs in the
+   sequence of variables [xs]. [xs] must be an increasing sequence. *)
+
 let rec occurs x (xs : vars) =
-  (* [xs] must be sorted *)
   match xs with
   | [] ->
       false
   | x' :: xs ->
       x = x' ||
       x > x' && occurs x xs
+
+(* -------------------------------------------------------------------------- *)
 
 module Make (X : sig
 
