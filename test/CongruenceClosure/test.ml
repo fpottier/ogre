@@ -65,6 +65,9 @@ let () =
   let spec = point ^> point ^> unit in
   declare "equate" spec R.equate C.equate;
 
+  let spec = point ^> point ^> bool in
+  declare "equiv" spec R.equiv C.equiv;
+
   ()
 
 (* -------------------------------------------------------------------------- *)

@@ -1,4 +1,4 @@
 (executable
   (name test)
-  (libraries ogre testlib monolith)
+  (libraries ogre testlib monolith grenier.congre)
 )
