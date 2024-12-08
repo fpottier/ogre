@@ -15,7 +15,7 @@
   (license "LGPL-2.0-only WITH OCaml-LGPL-linking-exception")
   (depends
     ocaml
-    dune
+    (dune (>= 3.11))
     hector
     hachis
   )
