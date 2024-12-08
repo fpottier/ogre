@@ -69,6 +69,7 @@
 
   Think about maintaining the sizes of these enumerations,
   as size information could be useful to choose a good variable ordering.
+  [Freitag et al., 2020](https://dl.acm.org/doi/10.14778/3407790.3407797)
 
   Develop an observer API so that these auxiliary data structures can be
   maintained outside of the core congruence closure algorithm.
@@ -86,8 +87,8 @@
     (may be tolerable in congruence closure, but will explode when rewriting?)
   + support for contractive functions? `x = f(x) ∧ y = f(y) → x = y`
 
-* Look at [Frédéric's implementation](https://github.com/let-def/grenier/blob/master/congre/congre.mli).
-  Can it be used to test our implementation?
+* Following [Frédéric's implementation](https://github.com/let-def/grenier/blob/master/congre/congre.mli),
+  expose a way of attaching user data of type `'a` with each class?
 
 ## Leapfrog Join
 
@@ -102,10 +103,19 @@
     + at level 1, must enumerate all classes
     + at level 2, must enumerate all inhabitants with nonnull structure
 
-* Think about computing a variable ordering.
+* Think about computing a variable ordering. (And, more generally, a query plan.)
   + there exists one only if the graph is acyclic
   + one can always make it acyclic by inventing more variables (and equality constraints),
     but we probably do not want to do that?
   Think about computing the best variable ordering.
   + once ordering is found/decided, renumber the variables
     (apply reverse permutation when yielding an assignment)
+
+* Computing a query plan (an encoding of the E-matching problem in terms of constraints)
+  and a variable ordering should perhaps be done at the same time.
+  (Cf. journal, 23 mai 2024.)
+  Or perhaps, compute the variable ordering first,
+  then decide how to encode the problem in terms of constraints,
+  while taking the variable ordering into account.
+
+* Incremental E-matching corresponds to semi-naïve evaluation in Datalog.
