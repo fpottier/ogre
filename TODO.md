@@ -1,20 +1,5 @@
 # To Do
 
-## FlatUnionFind
-
-* Add a version constraint on `hector` -- we need `Hector.IntArray`.
-
-* Test using Monolith.
-
-* Add support for associating a piece of data (of a fixed type) with each
-  equivalence class. This allows supporting the traditional API with `make`,
-  `get`, `set`, `merge`, etc. It should be possible to do this via a wrapper
-  on top of the existing API.
-
-* Add a truly read-only variant of `find`,
-  for use in concurrent accesses? (Maybe not necessary,
-  if the read-only phase cannot see any non-representative points.)
-
 ## General
 
 * Move the definitions of `debug` and `debug_only` to `Profile`,
@@ -89,6 +74,13 @@
 
 * Following [Frédéric's implementation](https://github.com/let-def/grenier/blob/master/congre/congre.mli),
   expose a way of attaching user data of type `'a` with each class?
+  (This requires providing a merge function up front.)
+  Or, equivalently, expose a mapping of points to integers,
+  and an implementation of vectors of points,
+  like `FlatUnionFind`.
+
+* Think about how to associate values with equivalence classes,
+  in the style of `egglog`. Talk with Basile Clément.
 
 ## Leapfrog Join
 
